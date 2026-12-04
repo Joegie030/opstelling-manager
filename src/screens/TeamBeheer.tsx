@@ -17,6 +17,8 @@ interface TeamBeheerProps {
   spelers: Speler[];
   onVoegSpelerToe: (naam: string, type?: 'vast' | 'gast', team?: string) => void;
   onVerwijderSpeler: (id: number) => void;
+  vasteKeeperId?: number | null;
+  onKiesVasteKeeper?: (spelerId: number | null) => Promise<void>;
 
   // Coach & Team Selection
   currentCoach?: any;
@@ -44,6 +46,8 @@ export default function TeamBeheer({
   spelers,
   onVoegSpelerToe,
   onVerwijderSpeler,
+  vasteKeeperId,
+  onKiesVasteKeeper,
   currentCoach,
   teamIds = [],
   teams = [],
@@ -68,6 +72,7 @@ export default function TeamBeheer({
   const [newTeamNaam, setNewTeamNaam] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [standaardOpslaan, setStandaardOpslaan] = useState(false);
+  const [keeperOpslaan, setKeeperOpslaan] = useState(false);
 
   // Filter spelers
   const vasteSpelers = spelers.filter(s => s.type !== 'gast');
@@ -103,6 +108,13 @@ export default function TeamBeheer({
     setStandaardOpslaan(true);
     await onMaakStandaardTeam(teamId);
     setStandaardOpslaan(false);
+  };
+
+  const handleKiesKeeper = async (spelerId: number | null) => {
+    if (!onKiesVasteKeeper) return;
+    setKeeperOpslaan(true);
+    await onKiesVasteKeeper(spelerId);
+    setKeeperOpslaan(false);
   };
 
   const handleCreateTeam = async () => {
@@ -437,27 +449,45 @@ export default function TeamBeheer({
                   <p className="text-sm">Voeg hierboven je eerste speler toe!</p>
                 </div>
               ) : (
-                vasteSpelers.map(speler => (
+                <>
+                <p className="text-sm text-gray-600">
+                  🧤 Heb je een vaste keeper? Klik dan bij die speler op "Maak keeper". Die staat in nieuwe wedstrijden automatisch in het doel. Niet verplicht.
+                </p>
+                {vasteSpelers.map(speler => (
                   <div
                     key={speler.id}
                     className="flex items-center justify-between p-4 bg-white border-2 border-green-300 rounded-lg hover:shadow-md transition-all"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-2xl">⚽</span>
+                      <span className="text-2xl">{speler.id === vasteKeeperId ? '🧤' : '⚽'}</span>
                       <div>
                         <p className="font-bold text-gray-800">{speler.naam}</p>
-                        <p className="text-xs text-gray-500">Vaste speler</p>
+                        <p className="text-xs text-gray-500">{speler.id === vasteKeeperId ? 'Vaste keeper' : 'Vaste speler'}</p>
                       </div>
                     </div>
-                    <button
-                      onClick={() => onVerwijderSpeler(speler.id)}
-                      className="p-2 hover:bg-red-100 rounded-lg transition-colors"
-                      title="Verwijder speler"
-                    >
-                      <Trash2 className="w-5 h-5 text-red-600" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleKiesKeeper(speler.id === vasteKeeperId ? null : speler.id)}
+                        disabled={keeperOpslaan}
+                        className={`px-3 py-2 rounded-lg border-2 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                          speler.id === vasteKeeperId
+                            ? 'bg-yellow-200 border-yellow-500 text-gray-800 hover:bg-yellow-100'
+                            : 'bg-white border-gray-300 text-gray-600 hover:bg-yellow-50'
+                        }`}
+                      >
+                        {speler.id === vasteKeeperId ? 'Niet meer vast' : 'Maak keeper'}
+                      </button>
+                      <button
+                        onClick={() => onVerwijderSpeler(speler.id)}
+                        className="p-2 hover:bg-red-100 rounded-lg transition-colors"
+                        title="Verwijder speler"
+                      >
+                        <Trash2 className="w-5 h-5 text-red-600" />
+                      </button>
+                    </div>
                   </div>
-                ))
+                ))}
+                </>
               )}
             </>
           ) : (

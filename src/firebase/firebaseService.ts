@@ -65,6 +65,7 @@ export interface Team {
   clubNaam: string;
   teamNaam: string;
   coaches: string[];
+  vasteKeeperId?: number | null;  // Speler die standaard in het doel staat
   createdAt: string;
   updatedAt: string;
 }
@@ -219,6 +220,10 @@ export const updateTeam = async (teamId: string, updates: Partial<Team>): Promis
     console.error('❌ Error updating team:', error);
     throw error;
   }
+};
+
+export const saveVasteKeeper = async (teamId: string, spelerId: number | null): Promise<void> => {
+  await updateTeam(teamId, { vasteKeeperId: spelerId });
 };
 
 export const updateTeamInfo = async (teamId: string, clubNaam: string, teamNaam: string): Promise<void> => {

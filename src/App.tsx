@@ -20,6 +20,7 @@ import {
   saveSpelers, 
   saveTeamInfo,
   saveStandaardTeam,
+  saveVasteKeeper,
   createTeam,
   deleteTeam,
   deleteWedstrijd,
@@ -34,6 +35,7 @@ import {
 } from './firebase/firebaseService';
 import { getFormatieNaam } from './utils/formatters';
 import { bepaalStandaardTeam, laadTeamInfo, TeamInfo } from './utils/teamData';
+import { vulVasteKeeperIn } from './utils/keeper';
 import { useWedstrijden } from './hooks/useWedstrijden';
 import OpslagMelding from './components/OpslagMelding';
 
@@ -66,6 +68,8 @@ function App() {
   } = useWedstrijden();
   const [teamDataLaden, setTeamDataLaden] = useState(false);
   const laatsteLaadbeurt = useRef(0);
+  const [vasteKeeperId, setVasteKeeperId] = useState<number | null>(null);
+  const vasteKeeper = spelers.find(s => s.id === vasteKeeperId && s.type !== 'gast');
   const [clubNaam, setClubNaam] = useState('');
   const [teamNaam, setTeamNaam] = useState('');
   const [huidigScherm, setHuidigScherm] = useState('wedstrijden');
@@ -160,6 +164,7 @@ function App() {
       setHuidigeWedstrijdId(null);
       setHuidigScherm(scherm => (scherm === 'wedstrijd' ? 'wedstrijden' : scherm));
       toonWedstrijden(selectedTeamId, []);
+      setVasteKeeperId(null);
       loadTeamData(selectedTeamId);
     }
   }, [selectedTeamId]);
@@ -230,6 +235,7 @@ function App() {
       if (team) {
         setClubNaam(team.clubNaam || '');
         setTeamNaam(team.teamNaam || '');
+        setVasteKeeperId(team.vasteKeeperId ?? null);
       }
     } catch (error) {
       console.error('Error loading team data:', error);
@@ -261,14 +267,14 @@ function App() {
       notities: '',
       themas: [],
       afwezigeSpelers: [],
-      kwarten: kopieerModal.wedstrijd.kwarten.map(kwart => ({
+      kwarten: vulVasteKeeperIn(kopieerModal.wedstrijd.kwarten.map(kwart => ({
         ...kwart,
         doelpunten: [],
         wissels: [],
         aantekeningen: '',
         themaBeoordelingen: {},
         observaties: []
-      }))
+      })), vasteKeeper?.id)
     };
     
     voegWedstrijdToe(gekopieerd);
@@ -306,6 +312,17 @@ function App() {
       team: team || undefined
     };
     setSpelers([...spelers, newSpeler]);
+  };
+
+  const handleKiesVasteKeeper = async (spelerId: number | null) => {
+    if (!selectedTeamId) return;
+    try {
+      await saveVasteKeeper(selectedTeamId, spelerId);
+      setVasteKeeperId(spelerId);
+    } catch (error) {
+      console.error('❌ Error saving vaste keeper:', error);
+      alert('Vaste keeper opslaan is mislukt. Probeer het opnieuw.');
+    }
   };
 
   // Wijzig de geopende wedstrijd, of één kwart daarvan
@@ -595,6 +612,7 @@ function App() {
       {huidigScherm === 'wedstrijd' && huidigeWedstrijd && (
         <WedstrijdOpstelling
           wedstrijd={huidigeWedstrijd}
+          vasteKeeper={vasteKeeper}
           wedstrijden={wedstrijden}
           spelers={spelers}
           clubNaam={clubNaam}
@@ -659,6 +677,8 @@ function App() {
             spelers={spelers}
             onVoegSpelerToe={addSpeler}
             onVerwijderSpeler={removeSpeler}
+            vasteKeeperId={vasteKeeper?.id ?? null}
+            onKiesVasteKeeper={handleKiesVasteKeeper}
             clubNaam={clubNaam}
             teamNaam={teamNaam}
             onUpdateClubNaam={setClubNaam}
@@ -722,7 +742,7 @@ function App() {
                         formatie: key as '6x6-vliegtuig' | '6x6-dobbelsteen' | '8x8',
                         thuisUit: 'thuis',
                         afwezigeSpelers: gastspelerIds,
-                        kwarten: Array(4)
+                        kwarten: vulVasteKeeperIn(Array(4)
                           .fill(null)
                           .map((_, i) => ({
                             nummer: i + 1,
@@ -739,7 +759,7 @@ function App() {
                             aantekeningen: '',
                             themaBeoordelingen: {},
                             observaties: []
-                          }))
+                          })), vasteKeeper?.id)
                       };
                       voegWedstrijdToe(newWedstrijd);
                       setFormatieModal(false);

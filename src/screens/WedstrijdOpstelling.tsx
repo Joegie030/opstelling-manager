@@ -6,12 +6,14 @@ import { WedstrijdProvider } from '../components/WedstrijdContext';
 import { WedstrijdHeader } from '../components/WedstrijdHeader';
 import { WedstrijdSamenvatting } from '../components/WedstrijdSamenvatting';
 import VoetbalVeld from '../components/VoetbalVeld';
+import { kanVasteKeeperInDoel, plaatsSpeler } from '../utils/keeper';
 import { berekenWedstrijdStats, berekenTotaalKeeperBeurten } from '../utils/calculations';
 
 interface Props {
   wedstrijd: Wedstrijd;
   wedstrijden: Wedstrijd[];
   spelers: Speler[];
+  vasteKeeper?: Speler;
   clubNaam: string;
   teamNaam: string;
   onUpdateDatum: (datum: string) => void;
@@ -37,6 +39,7 @@ export default function WedstrijdOpstelling({
   wedstrijd,
   wedstrijden,
   spelers,
+  vasteKeeper,
   clubNaam,
   teamNaam,
   onUpdateDatum,
@@ -230,6 +233,9 @@ export default function WedstrijdOpstelling({
     
     if (isKeeperPositie) {
       return spelersMetInfo.sort((a, b) => {
+        // De vaste keeper staat altijd bovenaan
+        if (a.id === vasteKeeper?.id) return -1;
+        if (b.id === vasteKeeper?.id) return 1;
         if (a.isGebruikt !== b.isGebruikt) {
           return a.isGebruikt ? 1 : -1;
         }
@@ -298,6 +304,8 @@ export default function WedstrijdOpstelling({
     
     keeperIds.forEach(kId => {
       if (!kId || afwezigeSpelerIds.includes(Number(kId))) return;
+      // Een vaste keeper hoeft niet af te wisselen met een veldpositie
+      if (Number(kId) === vasteKeeper?.id) return;
       const keeperNaam = spelers.find(s => s.id.toString() === kId)?.naam;
       if (!keeperNaam) return;
       
@@ -402,6 +410,12 @@ export default function WedstrijdOpstelling({
 
   const afwezigeInOpstelling = getAfwezigeSpelersInOpstelling();
 
+  // Kwarten met een leeg doel waarin de vaste keeper beschikbaar is
+  const kwartenVoorVasteKeeper =
+    vasteKeeper && !wedstrijd.afwezigeSpelers?.includes(vasteKeeper.id)
+      ? wedstrijd.kwarten.flatMap((kwart, i) => (kanVasteKeeperInDoel(kwart, vasteKeeper.id) ? [i] : []))
+      : [];
+
   const openSelectieModal = (kwartIndex: number, positie: string) => {
     setSelectieModal({ open: true, kwartIndex, positie });
   };
@@ -446,10 +460,7 @@ export default function WedstrijdOpstelling({
   const selecteerSpeler = (spelerId: string) => {
     // Update opstelling met de geselecteerde speler
     const huidigeOpstelling = wedstrijd.kwarten[selectieModal.kwartIndex].opstelling;
-    const nieuweOpstelling = {
-      ...huidigeOpstelling,
-      [selectieModal.positie]: spelerId
-    };
+    const nieuweOpstelling = plaatsSpeler(huidigeOpstelling, selectieModal.positie, spelerId);
     onUpdateKwartOpstelling(selectieModal.kwartIndex, nieuweOpstelling);
     sluitSelectieModal();
   };
@@ -523,6 +534,15 @@ export default function WedstrijdOpstelling({
           afwezigeInOpstelling={afwezigeInOpstelling}
           verwijderAfwezigeUitOpstelling={verwijderAfwezigeUitOpstelling}
         />
+
+        {vasteKeeper && kwartenVoorVasteKeeper.length > 0 && (
+          <button
+            onClick={() => kwartenVoorVasteKeeper.forEach(i => onUpdateOpstelling(i, 'Keeper', vasteKeeper.id.toString()))}
+            className="w-full px-4 py-3 bg-yellow-100 border-2 border-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-200 transition-colors text-sm font-semibold"
+          >
+            🧤 Zet {vasteKeeper.naam} in het doel (kwart {kwartenVoorVasteKeeper.map(i => i + 1).join(', ')})
+          </button>
+        )}
 
         {wedstrijd.kwarten.map((kwart, kwartIndex) => {
           const [doelpuntenOpen, setDoelpuntenOpen] = useState(false);
@@ -986,7 +1006,7 @@ export default function WedstrijdOpstelling({
                   {selectieModal.positie === 'Keeper' ? (
                     <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
                       <p className="text-sm text-yellow-800">
-                        🧤 <strong>Keeper selectie:</strong> Eerst gesorteerd op minst keeper deze wedstrijd, dan op totaal minst keeper geweest
+                        🧤 <strong>Keeper selectie:</strong> {vasteKeeper ? 'Vaste keeper bovenaan, daarna gesorteerd op' : 'Eerst gesorteerd op'} minst keeper deze wedstrijd, dan op totaal minst keeper geweest
                       </p>
                     </div>
                   ) : selectieModal.kwartIndex > 0 && (
@@ -1013,12 +1033,21 @@ export default function WedstrijdOpstelling({
                       return beschikbareSpelers.map((speler) => {
                     const isBeschikbaar = !speler.isGebruikt;
                     const isKeeperPositie = selectieModal.positie === 'Keeper';
+                    const isVasteKeeper = speler.id === vasteKeeper?.id;
+                    
+                    // Keeper en veldspeler kunnen binnen een kwart direct van plek ruilen
+                    const kwartOpstelling = wedstrijd.kwarten[selectieModal.kwartIndex].opstelling;
+                    const staatOp = Object.keys(kwartOpstelling).find(pos => kwartOpstelling[pos] === speler.id.toString());
+                    const kanRuilen = !isBeschikbaar && (isKeeperPositie || staatOp === 'Keeper');
+                    const ruiltMet = spelers.find(s => s.id.toString() === kwartOpstelling[selectieModal.positie]);
                     
                     let priorityColor = 'green';
                     let priorityLabel = '';
                     
                     if (isBeschikbaar) {
-                      if (isKeeperPositie) {
+                      if (isKeeperPositie && isVasteKeeper) {
+                        priorityLabel = '🧤 Vaste keeper';
+                      } else if (isKeeperPositie) {
                         if (speler.keeperBeurtenDezeWedstrijd === 0) {
                           if (speler.keeperBeurten === 0) {
                             priorityColor = 'yellow';
@@ -1054,18 +1083,24 @@ export default function WedstrijdOpstelling({
                     return (
                       <button
                         key={speler.id}
-                        onClick={() => isBeschikbaar && selecteerSpeler(speler.id.toString())}
-                        disabled={!isBeschikbaar}
+                        onClick={() => (isBeschikbaar || kanRuilen) && selecteerSpeler(speler.id.toString())}
+                        disabled={!isBeschikbaar && !kanRuilen}
                         className={`w-full p-4 border-2 rounded-lg transition-colors text-left relative ${
                           isBeschikbaar ? `${borderColor} ${bgColor} ${hoverColor} cursor-pointer` : 
+                          kanRuilen ? 'border-blue-300 bg-white hover:bg-blue-50 cursor-pointer' :
                           'border-gray-300 bg-gray-100 cursor-not-allowed opacity-50'
                         }`}
                       >
                         <div className="flex justify-between items-start">
                           <div className="flex-1 pr-8">
                             <div className="font-semibold text-lg">
-                              {speler.naam}
+                              {speler.naam}{isVasteKeeper && !priorityLabel.includes('Vaste keeper') ? ' 🧤' : ''}
                             </div>
+                            {kanRuilen && (
+                              <div className="text-sm font-semibold text-blue-700 mt-1 mb-1">
+                                🔄 {ruiltMet ? `Ruilt van plek met ${ruiltMet.naam}` : `Verplaatsen: ${staatOp} wordt leeg`}
+                              </div>
+                            )}
                             {priorityLabel && (
                               <div className="text-sm font-semibold mt-1 mb-1">{priorityLabel}</div>
                             )}
@@ -1105,7 +1140,7 @@ export default function WedstrijdOpstelling({
                           </div>
                           {!isBeschikbaar && (
                             <div className="ml-2 text-xs bg-red-100 text-red-700 px-2 py-1 rounded">
-                              In dit kwart
+                              {kanRuilen ? `Staat op ${staatOp}` : 'In dit kwart'}
                             </div>
                           )}
                         </div>
