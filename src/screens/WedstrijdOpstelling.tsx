@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, Clock, Plus, Trash2, X, ChevronDown, ChevronUp, FileText } from 'lucide-react';
-import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, KWART_OBSERVATIES } from '../types';
+import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, KWART_OBSERVATIES, formaties } from '../types';
 import ScoreTracking from '../components/ScoreTracking';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
 import { WedstrijdHeader } from '../components/WedstrijdHeader';
@@ -70,6 +70,12 @@ export default function WedstrijdOpstelling({
   onSluiten
 }: Props) {
   
+  const [actiefKwart, setActiefKwart] = useState(0);
+  // Geldt voor alle kwarten: wat je openklapt, blijft open als je van kwart wisselt
+  const [doelpuntenOpen, setDoelpuntenOpen] = useState(false);
+  const [evaluatieOpen, setEvaluatieOpen] = useState(false);
+  const [regelchecksOpen, setRegelchecksOpen] = useState(false);
+  const [wisselsOpen, setWisselsOpen] = useState(false);
   const [selectieModal, setSelectieModal] = useState<{ open: boolean; kwartIndex: number; positie: string }>({ open: false, kwartIndex: 0, positie: '' });
   
   // 🛡️ DEFENSIVE: Log callbacks at mount
@@ -500,7 +506,7 @@ export default function WedstrijdOpstelling({
 
   return (
     <WedstrijdProvider value={contextValue}>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <WedstrijdHeader 
           afwezigeInOpstelling={afwezigeInOpstelling}
           verwijderAfwezigeUitOpstelling={verwijderAfwezigeUitOpstelling}
@@ -515,17 +521,48 @@ export default function WedstrijdOpstelling({
           </button>
         )}
 
+        {/* KWART KIEZEN */}
+        <div role="group" aria-label="Kies een kwart" className="flex gap-2">
+          {wedstrijd.kwarten.map((kwart, i) => {
+            const aantalWaarschuwingen = checkKwartRegels(i).length;
+            const posities = formaties[getKwartFormatie(wedstrijd, kwart)];
+            const ingevuld = posities.filter(positie => kwart.opstelling[positie]).length;
+            const tekens = [
+              ingevuld < posities.length && `${ingevuld}/${posities.length}`,
+              aantalWaarschuwingen > 0 && `⚠️ ${aantalWaarschuwingen}`
+            ].filter(Boolean).join(' · ');
+            return (
+              <button
+                key={i}
+                onClick={() => setActiefKwart(i)}
+                aria-pressed={i === actiefKwart}
+                className={`flex-1 min-w-0 px-1 py-2 rounded-lg border-2 font-bold text-sm sm:text-base transition-colors ${
+                  i === actiefKwart
+                    ? 'bg-green-600 border-green-600 text-white'
+                    : 'bg-white border-green-300 text-green-900 hover:bg-green-50'
+                }`}
+              >
+                Kwart {kwart.nummer}
+                <span className={`block text-xs font-medium ${i === actiefKwart ? 'text-green-100' : 'text-gray-500'}`}>
+                  {tekens || '✓'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {wedstrijd.kwarten.map((kwart, kwartIndex) => {
-          const [doelpuntenOpen, setDoelpuntenOpen] = useState(false);
-          const [evaluatieOpen, setEvaluatieOpen] = useState(false);
-          const [regelchecksOpen, setRegelchecksOpen] = useState(false);
-          const [wisselsOpen, setWisselsOpen] = useState(false);
+          if (kwartIndex !== actiefKwart) return null;
           const kwartFormatie = getKwartFormatie(wedstrijd, kwart);
+          const bank = spelers.filter(speler =>
+            !wedstrijd.afwezigeSpelers?.includes(speler.id) &&
+            !Object.values(kwart.opstelling).includes(speler.id.toString())
+          );
           
           return (
             <div key={kwartIndex} className="border-2 border-green-400 rounded-lg overflow-hidden bg-green-50">
               {/* HEADER */}
-              <div className="bg-green-100 border-b-2 border-green-400 p-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="bg-green-100 border-b-2 border-green-400 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-bold flex items-center gap-2 text-sm sm:text-base text-green-900">
                   <Clock className="w-4 h-4 sm:w-5 sm:h-5" />Kwart {kwart.nummer} ({formatMin(kwart.minuten)} min)
                 </h3>
@@ -542,19 +579,32 @@ export default function WedstrijdOpstelling({
               </div>
               
               {/* CONTENT */}
-              <div className="p-4 space-y-4 bg-white">
+              <div className="p-2 sm:p-4 space-y-3 sm:space-y-4 bg-white">
               
               {/* 🎮 VOETBALVELD - Visuele opstelling */}
-              <div className="border-2 border-green-300 rounded-lg p-4 bg-green-50">
-                <h4 className="font-semibold text-sm mb-3">🎮 Opstelling</h4>
-                <VoetbalVeld
-                  formatie={kwartFormatie}
-                  opstelling={kwart.opstelling}
-                  spelers={spelers}
-                  teamNaam={teamNaam}
-                  isEditable={true}
-                  onSelectSpeler={(positie) => openSelectieModal(kwartIndex, positie)}
-                />
+              <VoetbalVeld
+                formatie={kwartFormatie}
+                opstelling={kwart.opstelling}
+                spelers={spelers}
+                isEditable={true}
+                onSelectSpeler={(positie) => openSelectieModal(kwartIndex, positie)}
+              />
+
+              {/* BANK */}
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold text-gray-700">🪑 Bank ({bank.length}):</span>
+                {bank.length === 0 && <span className="text-gray-500">niemand</span>}
+                {bank.map(speler => {
+                  const valtIn = kwart.wissels?.some(w => w.wisselSpelerId === speler.id.toString());
+                  return (
+                    <span
+                      key={speler.id}
+                      className={`px-2 py-1 rounded-full font-medium ${valtIn ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-700'}`}
+                    >
+                      {speler.naam}{valtIn ? ' (valt in)' : ''}
+                    </span>
+                  );
+                })}
               </div>
               
               <div className="border-2 border-orange-300 rounded-lg overflow-hidden">
@@ -960,7 +1010,7 @@ export default function WedstrijdOpstelling({
                   <span className="font-medium">{totaalWaarschuwingen} waarschuwing{totaalWaarschuwingen !== 1 ? 'en' : ''} gevonden</span>
                 </div>
                 <p className="text-sm text-gray-600">
-                  Bekijk elk kwart hierboven voor details. De checks verschijnen direct onder elk kwart waar iets niet klopt.
+                  Kies bovenaan een kwart met ⚠️ om te zien wat er niet klopt.
                 </p>
               </div>
             );

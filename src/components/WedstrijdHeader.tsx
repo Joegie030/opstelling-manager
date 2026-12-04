@@ -49,6 +49,12 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
   const tegenstander = wedstrijd.tegenstander || 'Tegenstander';
   const [thuisploeg, uitploeg] = wedstrijd.thuisUit === 'uit' ? [tegenstander, teamNaam] : [teamNaam, tegenstander];
 
+  // Stand, met de thuisploeg voorop; pas zichtbaar zodra er een doelpunt is
+  const doelpunten = wedstrijd.kwarten.flatMap(k => k.doelpunten || []);
+  const eigen = doelpunten.filter(d => d.type === 'eigen').length;
+  const tegen = doelpunten.length - eigen;
+  const stand = doelpunten.length === 0 ? '–' : wedstrijd.thuisUit === 'uit' ? `${tegen} – ${eigen}` : `${eigen} – ${tegen}`;
+
   const datum = new Date(`${wedstrijd.datum}T00:00`);
   const samenvatting = [
     !isNaN(datum.getTime()) && datum.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }),
@@ -76,7 +82,9 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
       >
         <div className="min-w-0">
           <h2 className="font-bold text-lg sm:text-2xl text-green-900 break-words">
-            {thuisploeg} – {uitploeg}
+            {thuisploeg}{' '}
+            <span className={doelpunten.length > 0 ? 'px-2 py-0.5 bg-green-700 text-white rounded whitespace-nowrap' : ''}>{stand}</span>
+            {' '}{uitploeg}
           </h2>
           <p className="text-xs sm:text-sm text-green-800 mt-1">{samenvatting}</p>
         </div>

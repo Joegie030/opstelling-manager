@@ -1,5 +1,4 @@
 import React from 'react';
-import { getFormatieNaam } from '../utils/formatters';
 
 interface Speler {
   id: number;
@@ -12,7 +11,6 @@ interface VoetbalVeldProps {
   spelers: Speler[];
   onSelectSpeler?: (positie: string) => void;
   isEditable?: boolean;
-  teamNaam?: string;
 }
 
 export default function VoetbalVeld({
@@ -20,8 +18,7 @@ export default function VoetbalVeld({
   opstelling,
   spelers,
   onSelectSpeler,
-  isEditable = false,
-  teamNaam = 'Team'
+  isEditable = false
 }: VoetbalVeldProps) {
   
   const getSpelerNaam = (spelerId: string): string => {
@@ -119,7 +116,7 @@ export default function VoetbalVeld({
               className={`
                 rounded-full flex flex-col items-center justify-center cursor-pointer
                 transition-all duration-200 relative border-2 font-bold
-                w-10 h-10 sm:w-16 sm:h-16 text-[0.65rem] sm:text-sm
+                w-12 h-12 sm:w-16 sm:h-16 text-xs sm:text-sm
                 ${isKeeper
                   ? 'bg-yellow-300 border-yellow-500 text-gray-900 hover:shadow-lg hover:scale-110'
                   : 'bg-green-200 border-green-600 text-gray-800 hover:shadow-lg hover:scale-110'
@@ -143,7 +140,7 @@ export default function VoetbalVeld({
               className={`
                 rounded-full flex flex-col items-center justify-center cursor-pointer
                 transition-all duration-200 relative border-2 font-bold
-                w-10 h-10 sm:w-16 sm:h-16 text-xs sm:text-sm
+                w-12 h-12 sm:w-16 sm:h-16 text-xs sm:text-sm
                 bg-transparent border-gray-300 text-gray-400
                 ${isEditable ? 'hover:border-gray-400 hover:text-gray-600 hover:bg-gray-50' : 'cursor-default'}
               `}
@@ -161,13 +158,7 @@ export default function VoetbalVeld({
   };
 
   return (
-    <div className="w-full bg-gradient-to-b from-green-600 to-green-500 rounded-lg p-3 sm:p-4 shadow-lg">
-      {/* Header */}
-      <div className="text-center mb-2 sm:mb-3">
-        <h3 className="text-base sm:text-lg font-bold text-white">{teamNaam}</h3>
-        <p className="text-xs text-green-100">Opstelling {getFormatieNaam(formatie)}</p>
-      </div>
-
+    <div className="w-full">
       {/* HALF VELD - Van middenlijn tot achterlijn */}
       <div className="relative w-full bg-green-400 rounded-lg overflow-hidden mx-auto" style={{ aspectRatio: '2/1.8', maxWidth: '600px', margin: '0 auto' }}>
         {/* Veldmarkering */}
