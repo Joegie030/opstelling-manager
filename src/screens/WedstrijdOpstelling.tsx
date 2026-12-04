@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { ArrowLeft, X, ChevronDown, ChevronUp, FileText } from 'lucide-react';
-import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, KWART_OBSERVATIES, formaties } from '../types';
+import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, formaties } from '../types';
 import Doelpunten from '../components/Doelpunten';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
 import { WedstrijdHeader } from '../components/WedstrijdHeader';
 import { WedstrijdSamenvatting } from '../components/WedstrijdSamenvatting';
+import KwartObservaties from '../components/KwartObservaties';
 import KwartVeld from '../components/KwartVeld';
 import { getKwartFormatie } from '../utils/formaties';
 import { isAfgelopen } from '../utils/klok';
@@ -652,37 +653,14 @@ export default function WedstrijdOpstelling({
                       </div>
                     )}
                     
-                    <div>
-                      <p className="text-xs text-gray-600 mb-2">
-                        ➕ Algemene observaties (optioneel)
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {KWART_OBSERVATIES.map(observatie => {
-                          const isSelected = kwart.observaties?.includes(observatie.id) || false;
-                          return (
-                            <button
-                              key={observatie.id}
-                              onClick={() => {
-                                const current = kwart.observaties || [];
-                                if (isSelected) {
-                                  onUpdateKwartObservaties(kwartIndex, current.filter(o => o !== observatie.id));
-                                } else {
-                                  onUpdateKwartObservaties(kwartIndex, [...current, observatie.id]);
-                                }
-                              }}
-                              className={`px-3 py-1.5 rounded-lg border-2 font-medium text-xs sm:text-sm transition-all ${
-                                isSelected
-                                  ? 'border-purple-500 bg-purple-50 text-purple-700'
-                                  : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50'
-                              }`}
-                            >
-                              <span className="mr-1">{observatie.emoji}</span>
-                              {observatie.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>                  
+                    <KwartObservaties
+                      kwart={kwart}
+                      onUpdateObservaties={observaties => onUpdateKwartObservaties(kwartIndex, observaties)}
+                      onUpdateAantekeningen={aantekeningen => onPasWedstrijdAan(w => ({
+                        ...w,
+                        kwarten: w.kwarten.map((k, i) => (i === kwartIndex ? { ...k, aantekeningen } : k))
+                      }))}
+                    />
                   </div>
                 )}
               </div>

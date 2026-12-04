@@ -20,7 +20,6 @@ interface WedstrijdContextType {
   onVerwijderDoelpunt: (kwartIndex: number, doelpuntId: number) => void;
   onUpdateWedstrijdNotities: (notities: string) => void;
   onUpdateWedstrijdThemas: (themas: string[]) => void;
-  onUpdateKwartAantekeningen: (kwartIndex: number, aantekeningen: string) => void;
   onUpdateKwartThemaBeoordeling: (kwartIndex: number, themaId: string, beoordeling: 'goed' | 'beter' | null) => void;
   onUpdateKwartObservaties: (kwartIndex: number, observaties: string[]) => void;
   onSluiten: () => void;

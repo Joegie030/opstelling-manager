@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Bus, ChevronDown, ChevronUp, Home } from 'lucide-react';
-import { ALLE_THEMAS } from '../types';
+import { ALLE_THEMAS, GEVOEL_BIJ_KWART, KWART_OBSERVATIES } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import { formatResultaat } from '../utils/formatters';
 import { formatMin } from '../utils/speeltijd';
@@ -279,11 +279,16 @@ export function WedstrijdSamenvatting() {
                   return beoordeling !== null && beoordeling !== undefined;
                 }) || [];
                 
+                const gevoel = GEVOEL_BIJ_KWART.find(g => kwart.observaties?.includes(g.id));
+                const observaties = KWART_OBSERVATIES.filter(o => kwart.observaties?.includes(o.id));
+
                 return (
                   <div key={idx} className="bg-white border-l-4 border-green-500 rounded p-3">
                     <div className="flex justify-between items-start mb-2">
                       <div>
-                        <div className="font-bold text-sm">Kwart {kwart.nummer}</div>
+                        <div className="font-bold text-sm">
+                          Kwart {kwart.nummer}{gevoel && ` ${gevoel.emoji} ${gevoel.label}`}
+                        </div>
                         <div className="text-xs text-gray-600 mt-1">
                           {doelpuntenDitKwart > 0 && <span>⚽ {doelpuntenDitKwart} goal{doelpuntenDitKwart !== 1 ? 's' : ''} • </span>}
                           <span className="text-gray-500">{formatMin(kwart.minuten)} min</span>
@@ -317,9 +322,24 @@ export function WedstrijdSamenvatting() {
                       </div>
                     )}
 
+                    {observaties.length > 0 && (
+                      <div className="my-2 pt-2 border-t flex flex-wrap gap-1">
+                        {observaties.map(o => (
+                          <span
+                            key={o.id}
+                            className={`px-2 py-0.5 rounded text-xs font-medium ${
+                              o.soort === 'goed' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
+                            }`}
+                          >
+                            {o.soort === 'goed' ? '👍' : '🔧'} {o.label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
                     {/* Aantekeningen */}
                     {kwart.aantekeningen && (
-                      <div className="mt-2 text-xs italic text-gray-600 bg-yellow-50 rounded p-2">
+                      <div className="mt-2 text-xs italic text-gray-600 bg-yellow-50 rounded p-2 whitespace-pre-line break-words">
                         💬 "{kwart.aantekeningen}"
                       </div>
                     )}
