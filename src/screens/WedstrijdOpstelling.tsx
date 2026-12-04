@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, Plus, Trash2, X, ChevronDown, ChevronUp, FileText } from 'lucide-react';
+import { ArrowLeft, Clock, Plus, Trash2, X, ChevronDown, ChevronUp, FileText } from 'lucide-react';
 import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, KWART_OBSERVATIES } from '../types';
 import ScoreTracking from '../components/ScoreTracking';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
@@ -966,6 +966,14 @@ export default function WedstrijdOpstelling({
             );
           })()}
         </div>
+
+        <button
+          onClick={onSluiten}
+          className="w-full px-4 py-3 flex items-center justify-center gap-2 bg-white border-2 border-gray-300 text-blue-700 font-semibold rounded-lg hover:bg-blue-50 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          Alle wedstrijden
+        </button>
 
         {selectieModal.open && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">

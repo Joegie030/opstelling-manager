@@ -1,8 +1,9 @@
-import { ChevronDown, ChevronUp, ChevronRight, FileText, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, ChevronRight, FileText, X } from 'lucide-react';
 import { ALLE_THEMAS } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import SpeeltijdInvoer from './SpeeltijdInvoer';
 import { getFormatieNaam } from '../utils/formatters';
+import { formatMin } from '../utils/speeltijd';
 import { useState } from 'react';
 
 interface WedstrijdHeaderProps {
@@ -17,7 +18,6 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
   const {
     wedstrijd,
     spelers,
-    clubNaam,
     teamNaam,
     onUpdateDatum,
     onUpdateTegenstander,
@@ -31,6 +31,8 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
     onUpdateSpeeltijd
   } = useWedstrijd();
 
+  // Ingeklapt, tenzij de tegenstander nog ingevuld moet worden
+  const [infoOpen, setInfoOpen] = useState(!wedstrijd.tegenstander);
   const [notitiesOpen, setNotitiesOpen] = useState(false);
   const [afwezigheidOpen, setAfwezigheidOpen] = useState(false);
   const [gastspelersOpen, setGastspelersOpen] = useState(false);
@@ -44,28 +46,50 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
     vasteSpelers.some(s => s.id === id)
   );
 
+  const tegenstander = wedstrijd.tegenstander || 'Tegenstander';
+  const [thuisploeg, uitploeg] = wedstrijd.thuisUit === 'uit' ? [tegenstander, teamNaam] : [teamNaam, tegenstander];
+
+  const datum = new Date(`${wedstrijd.datum}T00:00`);
+  const samenvatting = [
+    !isNaN(datum.getTime()) && datum.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }),
+    getFormatieNaam(wedstrijd.formatie),
+    wedstrijd.kwarten.length > 0 && `${wedstrijd.kwarten.length} × ${formatMin(wedstrijd.kwarten[0].minuten)} min`,
+    afwezigeVasteSpelers.length > 0 && `${afwezigeVasteSpelers.length} afwezig`
+  ].filter(Boolean).join(' · ');
+
   return (
+    <div className="space-y-3">
+      <button
+        onClick={onSluiten}
+        className="-ml-2 px-2 py-2 flex items-center gap-2 text-blue-700 font-semibold rounded-lg hover:bg-blue-50 transition-colors"
+      >
+        <ArrowLeft className="w-5 h-5" />
+        Alle wedstrijden
+      </button>
+
     <div className="w-full border-2 border-green-400 rounded-lg overflow-hidden bg-green-50">
-      {/* HEADER */}
-      <div className="bg-green-100 border-b-2 border-green-400 p-4">
-        <h2 className="font-bold text-sm sm:text-lg text-green-900">
-          📋 Wedstrijdinformatie
-        </h2>
-      </div>
+      {/* HEADER: altijd zichtbaar, klik om de gegevens te tonen */}
+      <button
+        onClick={() => setInfoOpen(!infoOpen)}
+        aria-expanded={infoOpen}
+        className="w-full bg-green-100 hover:bg-green-200 transition-colors p-4 flex items-center justify-between gap-3 text-left"
+      >
+        <div className="min-w-0">
+          <h2 className="font-bold text-lg sm:text-2xl text-green-900 break-words">
+            {thuisploeg} – {uitploeg}
+          </h2>
+          <p className="text-xs sm:text-sm text-green-800 mt-1">{samenvatting}</p>
+        </div>
+        <span className="flex items-center gap-1 text-sm font-semibold text-green-800 flex-shrink-0">
+          {infoOpen ? 'Klaar' : 'Wijzig'}
+          {infoOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+        </span>
+      </button>
 
       {/* CONTENT */}
-      <div className="p-4 bg-white w-full">
+      {infoOpen && (
+      <div className="p-4 bg-white w-full border-t-2 border-green-400">
         <div className="space-y-4 w-full">
-          {/* Titel en formatie */}
-          <div className="space-y-1">
-            <h3 className="text-lg sm:text-2xl font-bold truncate">
-              {clubNaam} {teamNaam}
-            </h3>
-            <p className="text-xs sm:text-sm text-green-600 font-medium">
-              {getFormatieNaam(wedstrijd.formatie)}
-            </p>
-          </div>
-          
           {/* Datum en locatie */}
           <div className="flex flex-wrap items-center gap-3">
             <input 
@@ -339,10 +363,13 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
             )}
           </div>
         </div>
+      </div>
+      )}
+    </div>
 
         {/* WAARSCHUWING: Afwezige spelers in opstelling */}
         {afwezigeInOpstelling.length > 0 && (
-          <div className="mt-4 bg-red-50 border-2 border-red-400 rounded-lg p-4">
+          <div className="bg-red-50 border-2 border-red-400 rounded-lg p-4">
             <div className="flex items-start gap-3">
               <span className="text-2xl">⚠️</span>
               <div className="flex-1">
@@ -388,17 +415,6 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
             </div>
           </div>
         )}
-        
-        {/* Action buttons */}
-        <div className="flex gap-2 mt-4 pt-4 border-t border-gray-200">
-          <button 
-            onClick={onSluiten} 
-            className="w-full px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 text-sm font-medium"
-          >
-            Sluiten
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

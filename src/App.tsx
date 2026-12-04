@@ -197,6 +197,11 @@ function App() {
     }
   }, [clubNaam, teamNaam]);
 
+  // Elk scherm begint bovenaan
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [huidigScherm]);
+
   // ✨ EFFECT 7: Load pending invites when team selected
   useEffect(() => {
     if (selectedTeamId) {
