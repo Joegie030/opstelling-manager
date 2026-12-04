@@ -11,7 +11,8 @@ export function getFormatieNaam(formatie: string): string {
     '6x6': '✈️ 6x6 Vliegtuig',
     '6x6-vliegtuig': '✈️ 6x6 Vliegtuig',
     '6x6-dobbelsteen': '🎲 6x6 Dobbelsteen',
-    '8x8': '⚽ 8x8'
+    '8x8': '⚽ 8x8 (2-3-2)',
+    '8x8-3-3-1': '⚽ 8x8 (3-3-1)'
   };
   return namen[formatie] || formatie;
 }

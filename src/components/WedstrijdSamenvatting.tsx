@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ALLE_THEMAS } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import { formatResultaat } from '../utils/formatters';
+import { formatMin, getWisselMinuut } from '../utils/speeltijd';
 
 export function WedstrijdSamenvatting() {
   const [sections, setSections] = useState({
@@ -84,7 +85,7 @@ export function WedstrijdSamenvatting() {
       Object.entries(kwart.opstelling).forEach(([pos, sid]) => {
         if (sid && stats[Number(sid)]) {
           const wissel = kwart.wissels?.find(w => w.positie === pos);
-          const min = wissel && wissel.wisselSpelerId ? 6.25 : kwart.minuten;
+          const min = wissel && wissel.wisselSpelerId ? getWisselMinuut(kwart) : kwart.minuten;
           stats[Number(sid)].minuten += min;
           spelersMetMinuten[sid] = (spelersMetMinuten[sid] || 0) + min;
           
@@ -100,8 +101,8 @@ export function WedstrijdSamenvatting() {
       
       kwart.wissels?.forEach(w => {
         if (w.wisselSpelerId && stats[Number(w.wisselSpelerId)]) {
-          stats[Number(w.wisselSpelerId)].minuten += 6.25;
-          spelersMetMinuten[w.wisselSpelerId] = (spelersMetMinuten[w.wisselSpelerId] || 0) + 6.25;
+          stats[Number(w.wisselSpelerId)].minuten += getWisselMinuut(kwart);
+          spelersMetMinuten[w.wisselSpelerId] = (spelersMetMinuten[w.wisselSpelerId] || 0) + getWisselMinuut(kwart);
           
           // Track positie van wissels
           if (!spelersPositiesInKwart[Number(w.wisselSpelerId)]) {
@@ -138,10 +139,12 @@ export function WedstrijdSamenvatting() {
       'Voor': '⚽',
       'Links achter': '🛡️',
       'Rechts achter': '🛡️',
+      'Centraal achter': '🛡️',
       'Links midden': '🎯',
       'Rechts midden': '🎯',
       'Links voor': '⚽',
-      'Rechts voor': '⚽'
+      'Rechts voor': '⚽',
+      'Spits': '⚽'
     };
     return emojiMap[positie] || '●';
   };
@@ -302,7 +305,7 @@ export function WedstrijdSamenvatting() {
                         <div className="font-bold text-sm">Kwart {kwart.nummer}</div>
                         <div className="text-xs text-gray-600 mt-1">
                           {doelpuntenDitKwart > 0 && <span>⚽ {doelpuntenDitKwart} goal{doelpuntenDitKwart !== 1 ? 's' : ''} • </span>}
-                          <span className="text-gray-500">{kwart.minuten} min</span>
+                          <span className="text-gray-500">{formatMin(kwart.minuten)} min</span>
                         </div>
                       </div>
                       <div className="text-right">

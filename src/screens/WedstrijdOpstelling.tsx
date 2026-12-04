@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Clock, Plus, Trash2, X, ChevronDown, ChevronUp, FileText } from 'lucide-react';
-import { Speler, Wedstrijd, Doelpunt, formaties, ALLE_THEMAS, KWART_OBSERVATIES } from '../types';
+import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, KWART_OBSERVATIES } from '../types';
 import ScoreTracking from '../components/ScoreTracking';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
 import { WedstrijdHeader } from '../components/WedstrijdHeader';
 import { WedstrijdSamenvatting } from '../components/WedstrijdSamenvatting';
 import VoetbalVeld from '../components/VoetbalVeld';
+import { getFormatieNaam } from '../utils/formatters';
+import { getFormatiesVoorVeld, getKwartFormatie, getVeldType } from '../utils/formaties';
+import { formatMin, getWisselMinuut } from '../utils/speeltijd';
 import { kanVasteKeeperInDoel, plaatsSpeler } from '../utils/keeper';
 import { berekenWedstrijdStats, berekenTotaalKeeperBeurten } from '../utils/calculations';
 
@@ -14,6 +17,7 @@ interface Props {
   wedstrijden: Wedstrijd[];
   spelers: Speler[];
   vasteKeeper?: Speler;
+  standaardMinuten: number;
   clubNaam: string;
   teamNaam: string;
   onUpdateDatum: (datum: string) => void;
@@ -23,6 +27,8 @@ interface Props {
   onToggleAfwezig: (spelerId: number) => void;
   onUpdateOpstelling: (kwartIndex: number, positie: string, spelerId: string) => void;
   onUpdateKwartOpstelling: (kwartIndex: number, opstelling: Record<string, string>) => void;
+  onUpdateSpeeltijd: (minuten: number) => void;
+  onUpdateKwartFormatie: (kwartIndex: number, formatie: FormatieId) => void;
   onVoegWisselToe: (kwartIndex: number) => void;
   onUpdateWissel: (kwartIndex: number, wisselIndex: number, veld: 'positie' | 'wisselSpelerId', waarde: string) => void;
   onVerwijderWissel: (kwartIndex: number, wisselIndex: number) => void;
@@ -40,6 +46,7 @@ export default function WedstrijdOpstelling({
   wedstrijden,
   spelers,
   vasteKeeper,
+  standaardMinuten,
   clubNaam,
   teamNaam,
   onUpdateDatum,
@@ -49,6 +56,8 @@ export default function WedstrijdOpstelling({
   onToggleAfwezig,
   onUpdateOpstelling,
   onUpdateKwartOpstelling,
+  onUpdateSpeeltijd,
+  onUpdateKwartFormatie,
   onVoegWisselToe,
   onUpdateWissel,
   onVerwijderWissel,
@@ -75,46 +84,6 @@ export default function WedstrijdOpstelling({
     }
   });
   
-  const posities = formaties[wedstrijd.formatie === '6x6' ? '6x6-vliegtuig' : wedstrijd.formatie as '6x6-vliegtuig' | '6x6-dobbelsteen' | '8x8'];
-
-  const getPositieLayout = () => {
-    const formatie = wedstrijd.formatie === '6x6' ? '6x6-vliegtuig' : wedstrijd.formatie;
-    
-    if (formatie === '6x6-vliegtuig') {
-      return {
-        rijen: [
-          [{ positie: 'Voor', col: 'col-start-2' }],
-          [{ positie: 'Links' }, { positie: 'Midden' }, { positie: 'Rechts' }],
-          [{ positie: 'Achter', col: 'col-start-2' }],
-          [{ positie: 'Keeper', col: 'col-start-2' }]
-        ],
-        gridCols: 'grid-cols-3'
-      };
-    }
-    if (formatie === '6x6-dobbelsteen') {
-      return {
-        rijen: [
-          [{ positie: 'Links voor', col: 'col-start-1' }, { positie: 'Rechts voor', col: 'col-start-3' }],
-          [{ positie: 'Midden', col: 'col-start-2' }],
-          [{ positie: 'Links achter', col: 'col-start-1' }, { positie: 'Rechts achter', col: 'col-start-3' }],
-          [{ positie: 'Keeper', col: 'col-start-2' }]
-        ],
-        gridCols: 'grid-cols-3'
-      };
-    }
-    return {
-      rijen: [
-        [{ positie: 'Links voor', col: 'col-start-2' }, { positie: 'Rechts voor', col: 'col-start-4' }],
-        [{ positie: 'Links midden', col: 'col-start-1' }, { positie: 'Midden', col: 'col-start-3' }, { positie: 'Rechts midden', col: 'col-start-5' }],
-        [{ positie: 'Links achter', col: 'col-start-2' }, { positie: 'Rechts achter', col: 'col-start-4' }],
-        [{ positie: 'Keeper', col: 'col-start-3' }]
-      ],
-      gridCols: 'grid-cols-5'
-    };
-  };
-
-  const layout = getPositieLayout();
-
   const getGebruikteSpelers = (kwartIndex: number) => {
     const gebruikt = new Set<string>();
     Object.values(wedstrijd.kwarten[kwartIndex].opstelling).forEach(sid => {
@@ -504,6 +473,8 @@ export default function WedstrijdOpstelling({
   };
 
   const contextValue = {
+    standaardMinuten,
+    onUpdateSpeeltijd,
     wedstrijd,
     wedstrijden,
     spelers,
@@ -549,14 +520,25 @@ export default function WedstrijdOpstelling({
           const [evaluatieOpen, setEvaluatieOpen] = useState(false);
           const [regelchecksOpen, setRegelchecksOpen] = useState(false);
           const [wisselsOpen, setWisselsOpen] = useState(false);
+          const kwartFormatie = getKwartFormatie(wedstrijd, kwart);
           
           return (
             <div key={kwartIndex} className="border-2 border-green-400 rounded-lg overflow-hidden bg-green-50">
               {/* HEADER */}
-              <div className="bg-green-100 border-b-2 border-green-400 p-4">
+              <div className="bg-green-100 border-b-2 border-green-400 p-4 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-bold flex items-center gap-2 text-sm sm:text-base text-green-900">
-                  <Clock className="w-4 h-4 sm:w-5 sm:h-5" />Kwart {kwart.nummer} ({kwart.minuten} min)
+                  <Clock className="w-4 h-4 sm:w-5 sm:h-5" />Kwart {kwart.nummer} ({formatMin(kwart.minuten)} min)
                 </h3>
+                <select
+                  value={kwartFormatie}
+                  onChange={(e) => onUpdateKwartFormatie(kwartIndex, e.target.value as FormatieId)}
+                  aria-label={`Formatie kwart ${kwart.nummer}`}
+                  className="px-2 py-1 bg-white border-2 border-green-400 text-green-900 rounded-lg text-sm font-semibold cursor-pointer"
+                >
+                  {getFormatiesVoorVeld(getVeldType(kwartFormatie)).map(f => (
+                    <option key={f} value={f}>{getFormatieNaam(f)}</option>
+                  ))}
+                </select>
               </div>
               
               {/* CONTENT */}
@@ -566,7 +548,7 @@ export default function WedstrijdOpstelling({
               <div className="border-2 border-green-300 rounded-lg p-4 bg-green-50">
                 <h4 className="font-semibold text-sm mb-3">🎮 Opstelling</h4>
                 <VoetbalVeld
-                  formatie={wedstrijd.formatie}
+                  formatie={kwartFormatie}
                   opstelling={kwart.opstelling}
                   spelers={spelers}
                   teamNaam={teamNaam}
@@ -623,13 +605,13 @@ export default function WedstrijdOpstelling({
                           Object.entries(k.opstelling).forEach(([pos, sid]) => {
                             if (!sid) return;
                             const kwartWissel = k.wissels?.find(w => w.positie === pos);
-                            const min = kwartWissel && kwartWissel.wisselSpelerId ? 6.25 : k.minuten;
+                            const min = kwartWissel && kwartWissel.wisselSpelerId ? getWisselMinuut(k) : k.minuten;
                             minuten[sid] = (minuten[sid] || 0) + min;
                           });
                           
                           k.wissels?.forEach(w => {
                             if (w.wisselSpelerId) {
-                              minuten[w.wisselSpelerId] = (minuten[w.wisselSpelerId] || 0) + 6.25;
+                              minuten[w.wisselSpelerId] = (minuten[w.wisselSpelerId] || 0) + getWisselMinuut(k);
                             }
                           });
                         });
@@ -670,7 +652,7 @@ export default function WedstrijdOpstelling({
                           <div className="flex gap-2 items-start">
                             <div className="flex-1 grid grid-cols-2 gap-3">
                               <div>
-                                <label className="text-xs font-bold text-gray-700 block mb-1">🔴 Speler UIT (na 6,25 min)</label>
+                                <label className="text-xs font-bold text-gray-700 block mb-1">🔴 Speler UIT (na {formatMin(getWisselMinuut(kwart))} min)</label>
                                 <select 
                                   value={wissel.positie} 
                                   onChange={(e) => onUpdateWissel(kwartIndex, wisselIndex, 'positie', e.target.value)} 
@@ -679,13 +661,13 @@ export default function WedstrijdOpstelling({
                                   <option value="">-- Kies speler --</option>
                                   {spelersInVeld.map(s => (
                                     <option key={s.spelerId} value={s.positie}>
-                                      {s.naam} ({s.minutenGespeeld} min • {s.positie}){s.isKeeperGeweest ? ' 🧤' : ''}
+                                      {s.naam} ({formatMin(s.minutenGespeeld)} min • {s.positie}){s.isKeeperGeweest ? ' 🧤' : ''}
                                     </option>
                                   ))}
                                 </select>
                                 {geselecteerdeSpeler && (
                                   <div className="text-xs mt-1 space-y-0.5">
-                                    <p className="text-gray-600 font-medium">⏱️ {geselecteerdeSpeler.minutenGespeeld} min gespeeld</p>
+                                    <p className="text-gray-600 font-medium">⏱️ {formatMin(geselecteerdeSpeler.minutenGespeeld)} min gespeeld</p>
                                     {geselecteerdeSpeler.isKeeperGeweest && (
                                       <p className="text-blue-600 font-medium">🧤 Was/is keeper deze wedstrijd</p>
                                     )}
@@ -694,7 +676,7 @@ export default function WedstrijdOpstelling({
                               </div>
                               
                               <div>
-                                <label className="text-xs font-bold text-gray-700 block mb-1">🟢 Speler IN (na 6,25 min)</label>
+                                <label className="text-xs font-bold text-gray-700 block mb-1">🟢 Speler IN (na {formatMin(getWisselMinuut(kwart))} min)</label>
                                 <select 
                                   value={wissel.wisselSpelerId} 
                                   onChange={(e) => onUpdateWissel(kwartIndex, wisselIndex, 'wisselSpelerId', e.target.value)} 
@@ -704,7 +686,7 @@ export default function WedstrijdOpstelling({
                                   <option value="">-- Kies speler --</option>
                                   {beschikbareWisselSpelers.map(s => (
                                     <option key={s.id} value={s.id}>
-                                      {s.naam} ({s.minutenGespeeld} min)
+                                      {s.naam} ({formatMin(s.minutenGespeeld)} min)
                                     </option>
                                   ))}
                                 </select>
@@ -1067,7 +1049,7 @@ export default function WedstrijdOpstelling({
                         if (speler.minutenGespeeld === 0) {
                           priorityColor = 'red';
                           priorityLabel = '🔴 Nog niet gespeeld!';
-                        } else if (speler.minutenGespeeld <= 6.25) {
+                        } else if (speler.minutenGespeeld <= getWisselMinuut(wedstrijd.kwarten[selectieModal.kwartIndex])) {
                           priorityColor = 'orange';
                           priorityLabel = '🟡 Weinig gespeeld';
                         } else {
@@ -1115,7 +1097,7 @@ export default function WedstrijdOpstelling({
                                   </div>
                                   {speler.minutenGespeeld > 0 && (
                                     <div className="text-gray-600">
-                                      ⚽ {speler.minutenGespeeld} min gespeeld deze wedstrijd
+                                      ⚽ {formatMin(speler.minutenGespeeld)} min gespeeld deze wedstrijd
                                     </div>
                                   )}
                                 </div>
@@ -1123,7 +1105,7 @@ export default function WedstrijdOpstelling({
                               {!isKeeperPositie && (
                                 <>
                                   {speler.minutenGespeeld > 0 && (
-                                    <div>⚽ {speler.minutenGespeeld} min gespeeld</div>
+                                    <div>⚽ {formatMin(speler.minutenGespeeld)} min gespeeld</div>
                                   )}
                                   {speler.aantalWissel > 0 && (
                                     <div>🪑 {speler.aantalWissel}x op de bank</div>

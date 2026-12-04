@@ -1,4 +1,5 @@
 import React from 'react';
+import { getFormatieNaam } from '../utils/formatters';
 
 interface Speler {
   id: number;
@@ -6,7 +7,7 @@ interface Speler {
 }
 
 interface VoetbalVeldProps {
-  formatie: string; // '6x6-vliegtuig', '6x6-dobbelsteen', '8x8'
+  formatie: string; // Zie formaties in types
   opstelling: Record<string, string>; // positie -> spelerId mapping
   spelers: Speler[];
   onSelectSpeler?: (positie: string) => void;
@@ -59,7 +60,24 @@ export default function VoetbalVeld({
     ));
   };
 
-  // 8x8 Formatie
+  // 8x8 Formatie 3-3-1
+  const render8x8Met331 = () => {
+    const positions = [
+      { positie: 'Spits', top: '16%', left: '50%', rol: 'Spits' },
+      { positie: 'Links midden', top: '39%', left: '18%', rol: 'Links Midden' },
+      { positie: 'Midden', top: '39%', left: '50%', rol: 'Centraal Midden' },
+      { positie: 'Rechts midden', top: '39%', left: '82%', rol: 'Rechts Midden' },
+      { positie: 'Links achter', top: '62%', left: '22%', rol: 'Links Achter' },
+      { positie: 'Centraal achter', top: '62%', left: '50%', rol: 'Centraal Achter' },
+      { positie: 'Rechts achter', top: '62%', left: '78%', rol: 'Rechts Achter' },
+      { positie: 'Keeper', top: '82%', left: '50%', rol: 'Keeper' },
+    ];
+    return positions.map(pos => (
+      <PlayerSlot key={pos.positie} {...pos} spelerId={opstelling[pos.positie]} isEditable={isEditable} onSelectSpeler={onSelectSpeler} />
+    ));
+  };
+
+  // 8x8 Formatie 2-3-2
   const render8x8 = () => {
     const positions = [
       { positie: 'Links voor', top: '16%', left: '28%', rol: 'Links Voor' },
@@ -147,7 +165,7 @@ export default function VoetbalVeld({
       {/* Header */}
       <div className="text-center mb-2 sm:mb-3">
         <h3 className="text-base sm:text-lg font-bold text-white">{teamNaam}</h3>
-        <p className="text-xs text-green-100">Opstelling {formatie}</p>
+        <p className="text-xs text-green-100">Opstelling {getFormatieNaam(formatie)}</p>
       </div>
 
       {/* HALF VELD - Van middenlijn tot achterlijn */}
@@ -187,6 +205,8 @@ export default function VoetbalVeld({
         <div className="relative w-full h-full">
           {formatie === '8x8' 
             ? render8x8() 
+            : formatie === '8x8-3-3-1'
+            ? render8x8Met331()
             : formatie === '6x6-dobbelsteen'
             ? render6x6Dobbelsteen()
             : render6x6Vliegtuig()

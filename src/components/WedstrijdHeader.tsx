@@ -1,6 +1,8 @@
 import { ChevronDown, ChevronUp, ChevronRight, FileText, X } from 'lucide-react';
 import { ALLE_THEMAS } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
+import SpeeltijdInvoer from './SpeeltijdInvoer';
+import { getFormatieNaam } from '../utils/formatters';
 import { useState } from 'react';
 
 interface WedstrijdHeaderProps {
@@ -24,7 +26,9 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
     onUpdateWedstrijdNotities,
     onUpdateWedstrijdThemas,
     onSluiten,
-    onUpdateWedstrijdType
+    onUpdateWedstrijdType,
+    standaardMinuten,
+    onUpdateSpeeltijd
   } = useWedstrijd();
 
   const [notitiesOpen, setNotitiesOpen] = useState(false);
@@ -34,16 +38,6 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
   // Split spelers
   const vasteSpelers = spelers.filter(s => s.type !== 'gast');
   const gastSpelers = spelers.filter(s => s.type === 'gast');
-
-  const getFormatieNaam = (formatie: string): string => {
-    const namen: Record<string, string> = {
-      '6x6': '✈️ 6x6 Vliegtuig',
-      '6x6-vliegtuig': '✈️ 6x6 Vliegtuig',
-      '6x6-dobbelsteen': '🎲 6x6 Dobbelsteen',
-      '8x8': '⚽ 8x8'
-    };
-    return namen[formatie] || formatie;
-  };
 
   // Bereken aantal afwezig - ALLEEN vaste spelers!
   const afwezigeVasteSpelers = (wedstrijd.afwezigeSpelers || []).filter(id =>
@@ -124,6 +118,15 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
               className="flex-1 px-3 py-2 border-2 border-gray-300 rounded-lg text-sm" 
             />
           </div>
+
+          {wedstrijd.kwarten.length > 0 && (
+            <SpeeltijdInvoer
+              minuten={wedstrijd.kwarten[0].minuten}
+              standaardMinuten={standaardMinuten}
+              aantalKwarten={wedstrijd.kwarten.length}
+              onWijzig={onUpdateSpeeltijd}
+            />
+          )}
 
           {/* Wedstrijd Focus & Thema's */}
           <div className="border-2 border-blue-300 bg-blue-50 rounded-lg overflow-hidden">

@@ -25,7 +25,7 @@ import {
   QueryConstraint,
   orderBy
 } from 'firebase/firestore';
-import { Speler, Wedstrijd, CoachInvite } from '../types';
+import { Speler, Wedstrijd, CoachInvite, LeeftijdId } from '../types';
 
 // Firebase Config
 const firebaseConfig = {
@@ -66,6 +66,7 @@ export interface Team {
   teamNaam: string;
   coaches: string[];
   vasteKeeperId?: number | null;  // Speler die standaard in het doel staat
+  leeftijd?: LeeftijdId | null;  // Bepaalt het standaard speelveld en de speeltijd
   createdAt: string;
   updatedAt: string;
 }
@@ -224,6 +225,10 @@ export const updateTeam = async (teamId: string, updates: Partial<Team>): Promis
 
 export const saveVasteKeeper = async (teamId: string, spelerId: number | null): Promise<void> => {
   await updateTeam(teamId, { vasteKeeperId: spelerId });
+};
+
+export const saveLeeftijd = async (teamId: string, leeftijd: LeeftijdId | null): Promise<void> => {
+  await updateTeam(teamId, { leeftijd });
 };
 
 export const updateTeamInfo = async (teamId: string, clubNaam: string, teamNaam: string): Promise<void> => {

@@ -1,3 +1,7 @@
+export type VeldType = '6x6' | '8x8';
+export type LeeftijdId = 'O8' | 'O9' | 'O10' | 'O11' | 'O12';
+export type FormatieId = '6x6-vliegtuig' | '6x6-dobbelsteen' | '8x8' | '8x8-3-3-1';
+
 export interface Speler {
   id: number;
   naam: string;
@@ -28,6 +32,7 @@ export interface Kwart {
   themaBeoordelingen?: Record<string, 'goed' | 'beter' | null>;
   observaties?: string[];
   regelCheckWarnings?: string[];  // Validator feedback (keeper-wissel, dubbele bank, etc)
+  variantFormatie?: FormatieId;  // Eigen formatie van dit kwart; anders geldt die van de wedstrijd
 }
 
 export interface Wedstrijd {
@@ -36,7 +41,7 @@ export interface Wedstrijd {
   tegenstander: string;
   thuisUit: 'thuis' | 'uit';
   type?: 'competitie' | 'oefenwedstrijd';
-  formatie: '6x6-vliegtuig' | '6x6-dobbelsteen' | '8x8';
+  formatie: FormatieId;
   kwarten: Kwart[];
   afwezigeSpelers?: number[];
   notities?: string;
@@ -58,10 +63,11 @@ export interface Statistieken {
   };
 }
 
-export const formaties: Record<'6x6-vliegtuig' | '6x6-dobbelsteen' | '8x8', string[]> = {
+export const formaties: Record<FormatieId, string[]> = {
   '6x6-vliegtuig': ['Keeper', 'Achter', 'Links', 'Midden', 'Rechts', 'Voor'],
   '6x6-dobbelsteen': ['Keeper', 'Links achter', 'Rechts achter', 'Midden', 'Links voor', 'Rechts voor'],
-  '8x8': ['Keeper', 'Links achter', 'Rechts achter', 'Links midden', 'Midden', 'Rechts midden', 'Links voor', 'Rechts voor']
+  '8x8': ['Keeper', 'Links achter', 'Rechts achter', 'Links midden', 'Midden', 'Rechts midden', 'Links voor', 'Rechts voor'],
+  '8x8-3-3-1': ['Keeper', 'Links achter', 'Centraal achter', 'Rechts achter', 'Links midden', 'Midden', 'Rechts midden', 'Spits']
 };
 
 export const WEDSTRIJD_THEMAS = {

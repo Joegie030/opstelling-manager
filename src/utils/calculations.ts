@@ -1,4 +1,5 @@
 import { Speler, Wedstrijd } from '../types';
+import { getWisselMinuut } from './speeltijd';
 
 /**
  * Berekent statistieken voor een specifieke wedstrijd
@@ -28,7 +29,7 @@ export function berekenWedstrijdStats(
     Object.entries(kwart.opstelling).forEach(([pos, sid]) => {
       if (sid && stats[Number(sid)]) {
         const wissel = kwart.wissels?.find(w => w.positie === pos);
-        const min = wissel && wissel.wisselSpelerId ? 6.25 : kwart.minuten;
+        const min = wissel && wissel.wisselSpelerId ? getWisselMinuut(kwart) : kwart.minuten;
         stats[Number(sid)].minuten += min;
         spelersMetMinuten[sid] = (spelersMetMinuten[sid] || 0) + min;
         if (pos === 'Keeper') stats[Number(sid)].keeperBeurten += 1;
@@ -37,8 +38,8 @@ export function berekenWedstrijdStats(
     
     kwart.wissels?.forEach(w => {
       if (w.wisselSpelerId && stats[Number(w.wisselSpelerId)]) {
-        stats[Number(w.wisselSpelerId)].minuten += 6.25;
-        spelersMetMinuten[w.wisselSpelerId] = (spelersMetMinuten[w.wisselSpelerId] || 0) + 6.25;
+        stats[Number(w.wisselSpelerId)].minuten += getWisselMinuut(kwart);
+        spelersMetMinuten[w.wisselSpelerId] = (spelersMetMinuten[w.wisselSpelerId] || 0) + getWisselMinuut(kwart);
         if (w.positie === 'Keeper') stats[Number(w.wisselSpelerId)].keeperBeurten += 1;
       }
     });
@@ -121,6 +122,7 @@ export function berekenSpeelminutenDetail(
       totaalMinuten: number;
       gemiddeldePerWedstrijd: number;
       wedstrijden: number;
+      mogelijkeMinuten: number;  // Duur van alle wedstrijden waarin de speler meedeed
     }
   }
 
@@ -133,7 +135,8 @@ export function berekenSpeelminutenDetail(
       bankMinuten: 0,
       totaalMinuten: 0,
       gemiddeldePerWedstrijd: 0,
-      wedstrijden: 0
+      wedstrijden: 0,
+      mogelijkeMinuten: 0
     };
   });
 
@@ -152,8 +155,8 @@ export function berekenSpeelminutenDetail(
         if (sid && stats[Number(sid)]) {
           const wissel = kwart.wissels?.find(w => w.positie === pos);
           if (wissel && wissel.wisselSpelerId) {
-            stats[Number(sid)].regeliarMinuten += 6.25;
-            spelersThisKwart[Number(sid)] = 6.25;
+            stats[Number(sid)].regeliarMinuten += getWisselMinuut(kwart);
+            spelersThisKwart[Number(sid)] = getWisselMinuut(kwart);
           } else {
             stats[Number(sid)].regeliarMinuten += minutesPerKwart;
             spelersThisKwart[Number(sid)] = minutesPerKwart;
@@ -163,7 +166,7 @@ export function berekenSpeelminutenDetail(
 
       kwart.wissels?.forEach(w => {
         if (w.wisselSpelerId && stats[Number(w.wisselSpelerId)]) {
-          const minuten = (kwart.minuten - (spelersThisKwart[Number(w.wisselSpelerId)] || 0));
+          const minuten = getWisselMinuut(kwart);
           stats[Number(w.wisselSpelerId)].wisselMinuten += minuten;
           spelersThisKwart[Number(w.wisselSpelerId)] = (spelersThisKwart[Number(w.wisselSpelerId)] || 0) + minuten;
         }
@@ -181,6 +184,7 @@ export function berekenSpeelminutenDetail(
 
   wedstrijden.forEach(wed => {
     const spelersInWed = new Set<number>();
+    const wedstrijdDuur = wed.kwarten.reduce((som, k) => som + k.minuten, 0);
     wed.kwarten.forEach(k => {
       Object.values(k.opstelling).forEach(sid => {
         if (sid) spelersInWed.add(Number(sid));
@@ -192,6 +196,7 @@ export function berekenSpeelminutenDetail(
     spelersInWed.forEach(sid => {
       if (stats[sid]) {
         stats[sid].wedstrijden += 1;
+        stats[sid].mogelijkeMinuten += wedstrijdDuur;
       }
     });
   });

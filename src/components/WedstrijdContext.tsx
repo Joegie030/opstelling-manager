@@ -7,10 +7,12 @@ interface WedstrijdContextType {
   spelers: Speler[];
   clubNaam: string;
   teamNaam: string;
+  standaardMinuten: number;
   
   onUpdateDatum: (datum: string) => void;
   onUpdateTegenstander: (tegenstander: string) => void;
   onUpdateThuisUit: (thuisUit: 'thuis' | 'uit') => void;
+  onUpdateSpeeltijd: (minuten: number) => void;
   onToggleAfwezig: (spelerId: number) => void;
   onUpdateOpstelling: (kwartIndex: number, positie: string, spelerId: string) => void;
   onVoegWisselToe: (kwartIndex: number) => void;

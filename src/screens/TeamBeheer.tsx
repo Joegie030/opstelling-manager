@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Plus, Star, Trash2, Users2 } from 'lucide-react';
-import { Speler, CoachInvite } from '../types';
+import { Speler, CoachInvite, LeeftijdId } from '../types';
 import CoachBeheer from './CoachBeheer';
+import { formatMin, LEEFTIJDEN } from '../utils/speeltijd';
 import { getTeam } from '../firebase/firebaseService';
 import { laadTeamInfo, TeamInfo } from '../utils/teamData';
 
@@ -19,6 +20,10 @@ interface TeamBeheerProps {
   onVerwijderSpeler: (id: number) => void;
   vasteKeeperId?: number | null;
   onKiesVasteKeeper?: (spelerId: number | null) => Promise<void>;
+
+  // Leeftijd
+  leeftijd?: LeeftijdId | null;
+  onKiesLeeftijd?: (leeftijd: LeeftijdId | null) => Promise<void>;
 
   // Coach & Team Selection
   currentCoach?: any;
@@ -48,6 +53,8 @@ export default function TeamBeheer({
   onVerwijderSpeler,
   vasteKeeperId,
   onKiesVasteKeeper,
+  leeftijd,
+  onKiesLeeftijd,
   currentCoach,
   teamIds = [],
   teams = [],
@@ -73,6 +80,7 @@ export default function TeamBeheer({
   const [isCreating, setIsCreating] = useState(false);
   const [standaardOpslaan, setStandaardOpslaan] = useState(false);
   const [keeperOpslaan, setKeeperOpslaan] = useState(false);
+  const [leeftijdOpslaan, setLeeftijdOpslaan] = useState(false);
 
   // Filter spelers
   const vasteSpelers = spelers.filter(s => s.type !== 'gast');
@@ -115,6 +123,13 @@ export default function TeamBeheer({
     setKeeperOpslaan(true);
     await onKiesVasteKeeper(spelerId);
     setKeeperOpslaan(false);
+  };
+
+  const handleKiesLeeftijd = async (nieuweLeeftijd: LeeftijdId | null) => {
+    if (!onKiesLeeftijd) return;
+    setLeeftijdOpslaan(true);
+    await onKiesLeeftijd(nieuweLeeftijd);
+    setLeeftijdOpslaan(false);
   };
 
   const handleCreateTeam = async () => {
@@ -309,6 +324,29 @@ export default function TeamBeheer({
             className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg font-medium focus:outline-none focus:border-blue-600"
             placeholder="Bijv: Team A"
           />
+        </div>
+
+        {/* Leeftijd: bepaalt standaard speelveld en speeltijd */}
+        <div className="mb-4">
+          <label htmlFor="leeftijd" className="block text-sm font-semibold text-gray-700 mb-2">Leeftijd</label>
+          <select
+            id="leeftijd"
+            value={leeftijd || ''}
+            onChange={(e) => handleKiesLeeftijd((e.target.value || null) as LeeftijdId | null)}
+            disabled={leeftijdOpslaan || !teamId}
+            className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg bg-white font-medium focus:outline-none focus:border-blue-600 disabled:opacity-50"
+          >
+            <option value="">Niet ingesteld</option>
+            {(Object.keys(LEEFTIJDEN) as LeeftijdId[]).map(id => (
+              <option key={id} value={id}>
+                {id} – {LEEFTIJDEN[id].veld}, 4 × {formatMin(LEEFTIJDEN[id].minutenPerKwart)} min
+              </option>
+            ))}
+            <option disabled>O13 en ouder – 11 tegen 11 (nog niet beschikbaar)</option>
+          </select>
+          <p className="text-xs text-gray-600 mt-1">
+            Nieuwe wedstrijden krijgen dit speelveld en deze speeltijd als standaard. Per wedstrijd kun je afwijken.
+          </p>
         </div>
 
         {/* Team Info Display */}

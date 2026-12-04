@@ -1,4 +1,4 @@
-import { Speler, Wedstrijd, Doelpunt, formaties, ALLE_THEMAS } from '../types';
+import { Speler, Wedstrijd, Doelpunt, ALLE_THEMAS } from '../types';
 import { berekenTeamPrestaties, berekenTopscorers, berekenSpeelminutenDetail } from '../utils/calculations';
 import { formatResultaat } from '../utils/formatters';
 
@@ -8,14 +8,6 @@ interface Props {
 }
 
 export default function Statistieken({ spelers, wedstrijden }: Props) {
-  const getFormatie = (formatieNaam: string): string[] => {
-    if (formatieNaam === '6x6') {
-      return formaties['6x6-vliegtuig'];
-    }
-    return formaties[formatieNaam] || [];
-  };
-
-  
   // ============================================
   // PRIORITY 1: POSITIE SUCCESS RATE
   // ============================================
@@ -458,7 +450,7 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
 
     speelminutenDetail.forEach(stat => {
       if (stat.wedstrijden > 0) {
-        const percentagePlayed = (stat.totaalMinuten / (stat.wedstrijden * 50)) * 100;
+        const percentagePlayed = (stat.totaalMinuten / stat.mogelijkeMinuten) * 100;
         if (percentagePlayed < 30 && stat.wedstrijden >= 3) {
           waarschuwingen.push({
             type: 'low-playtime',

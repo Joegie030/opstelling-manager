@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useRef } from 'react';
 import { LogOut, Loader } from 'lucide-react';
-import { Speler, Wedstrijd, Kwart, formaties, CoachInvite } from './types';
+import { Speler, Wedstrijd, Kwart, LeeftijdId, formaties, CoachInvite } from './types';
 import TeamBeheer from './screens/TeamBeheer.tsx';
 import Statistieken from './screens/Statistieken.tsx';
 import WedstrijdOverzicht from './screens/WedstrijdOverzicht.tsx';
@@ -21,6 +21,7 @@ import {
   saveTeamInfo,
   saveStandaardTeam,
   saveVasteKeeper,
+  saveLeeftijd,
   createTeam,
   deleteTeam,
   deleteWedstrijd,
@@ -35,6 +36,8 @@ import {
 } from './firebase/firebaseService';
 import { getFormatieNaam } from './utils/formatters';
 import { bepaalStandaardTeam, laadTeamInfo, TeamInfo } from './utils/teamData';
+import { normaliseerFormatie, verdeelFormaties, wijzigKwartFormatie } from './utils/formaties';
+import { formatMin, getStandaardMinuten, LEEFTIJDEN } from './utils/speeltijd';
 import { vulVasteKeeperIn } from './utils/keeper';
 import { useWedstrijden } from './hooks/useWedstrijden';
 import OpslagMelding from './components/OpslagMelding';
@@ -70,6 +73,8 @@ function App() {
   const laatsteLaadbeurt = useRef(0);
   const [vasteKeeperId, setVasteKeeperId] = useState<number | null>(null);
   const vasteKeeper = spelers.find(s => s.id === vasteKeeperId && s.type !== 'gast');
+  const [leeftijd, setLeeftijd] = useState<LeeftijdId | null>(null);
+  const formatieKeuzes = verdeelFormaties(leeftijd && LEEFTIJDEN[leeftijd].veld);
   const [clubNaam, setClubNaam] = useState('');
   const [teamNaam, setTeamNaam] = useState('');
   const [huidigScherm, setHuidigScherm] = useState('wedstrijden');
@@ -165,6 +170,7 @@ function App() {
       setHuidigScherm(scherm => (scherm === 'wedstrijd' ? 'wedstrijden' : scherm));
       toonWedstrijden(selectedTeamId, []);
       setVasteKeeperId(null);
+      setLeeftijd(null);
       loadTeamData(selectedTeamId);
     }
   }, [selectedTeamId]);
@@ -236,6 +242,7 @@ function App() {
         setClubNaam(team.clubNaam || '');
         setTeamNaam(team.teamNaam || '');
         setVasteKeeperId(team.vasteKeeperId ?? null);
+        setLeeftijd(team.leeftijd && team.leeftijd in LEEFTIJDEN ? team.leeftijd : null);
       }
     } catch (error) {
       console.error('Error loading team data:', error);
@@ -322,6 +329,17 @@ function App() {
     } catch (error) {
       console.error('❌ Error saving vaste keeper:', error);
       alert('Vaste keeper opslaan is mislukt. Probeer het opnieuw.');
+    }
+  };
+
+  const handleKiesLeeftijd = async (nieuweLeeftijd: LeeftijdId | null) => {
+    if (!selectedTeamId) return;
+    try {
+      await saveLeeftijd(selectedTeamId, nieuweLeeftijd);
+      setLeeftijd(nieuweLeeftijd);
+    } catch (error) {
+      console.error('❌ Error saving leeftijd:', error);
+      alert('Leeftijd opslaan is mislukt. Probeer het opnieuw.');
     }
   };
 
@@ -613,6 +631,7 @@ function App() {
         <WedstrijdOpstelling
           wedstrijd={huidigeWedstrijd}
           vasteKeeper={vasteKeeper}
+          standaardMinuten={getStandaardMinuten(normaliseerFormatie(huidigeWedstrijd.formatie), leeftijd)}
           wedstrijden={wedstrijden}
           spelers={spelers}
           clubNaam={clubNaam}
@@ -638,6 +657,14 @@ function App() {
           onUpdateKwartOpstelling={(kwartIndex, opstelling) =>
             wijzigKwart(kwartIndex, k => ({ ...k, opstelling }))
           }
+          onUpdateSpeeltijd={(minuten) => wijzigWedstrijd(w => ({
+            ...w,
+            kwarten: w.kwarten.map(k => ({ ...k, minuten }))
+          }))}
+          onUpdateKwartFormatie={(kwartIndex, formatie) => wijzigWedstrijd(w => ({
+            ...w,
+            kwarten: w.kwarten.map((k, i) => (i === kwartIndex ? wijzigKwartFormatie(w, k, formatie) : k))
+          }))}
           onVoegWisselToe={(kwartIndex) => wijzigKwart(kwartIndex, k => {
             const wissels = k.wissels || [];
             const id = Math.max(...wissels.map(w => w.id), 0) + 1;
@@ -679,6 +706,8 @@ function App() {
             onVerwijderSpeler={removeSpeler}
             vasteKeeperId={vasteKeeper?.id ?? null}
             onKiesVasteKeeper={handleKiesVasteKeeper}
+            leeftijd={leeftijd}
+            onKiesLeeftijd={handleKiesLeeftijd}
             clubNaam={clubNaam}
             teamNaam={teamNaam}
             onUpdateClubNaam={setClubNaam}
@@ -723,13 +752,16 @@ function App() {
       {/* FORMATIE MODAL */}
       {formatieModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-sm w-full">
+          <div className="bg-white rounded-lg shadow-xl max-w-sm w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <h3 className="text-xl font-bold mb-4">Kies Formatie</h3>
               <div className="space-y-3">
-                {Object.entries(formaties).map(([key, formatie]) => (
+                {[...formatieKeuzes.eerst, ...formatieKeuzes.overig].map((key) => (
+                  <Fragment key={key}>
+                  {key === formatieKeuzes.overig[0] && (
+                    <p className="pt-2 text-sm font-semibold text-gray-500">Ander speelveld</p>
+                  )}
                   <button
-                    key={key}
                     onClick={() => {
                       const gastspelerIds = spelers
                         .filter(s => s.type === 'gast')
@@ -739,15 +771,15 @@ function App() {
                         id: Date.now(),
                         datum: new Date().toISOString().split('T')[0],
                         tegenstander: '',
-                        formatie: key as '6x6-vliegtuig' | '6x6-dobbelsteen' | '8x8',
+                        formatie: key,
                         thuisUit: 'thuis',
                         afwezigeSpelers: gastspelerIds,
                         kwarten: vulVasteKeeperIn(Array(4)
                           .fill(null)
                           .map((_, i) => ({
                             nummer: i + 1,
-                            minuten: 12.5,
-                            opstelling: formatie.reduce(
+                            minuten: getStandaardMinuten(key, leeftijd),
+                            opstelling: formaties[key].reduce(
                               (acc, pos) => ({
                                 ...acc,
                                 [pos]: ''
@@ -769,8 +801,9 @@ function App() {
                     className="w-full p-4 border-2 border-gray-300 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-colors text-left"
                   >
                     <h4 className="font-bold">{getFormatieNaam(key)}</h4>
-                    <p className="text-sm text-gray-600">{formatie.length} posities</p>
+                    <p className="text-sm text-gray-600">{formaties[key].length} posities, 4 × {formatMin(getStandaardMinuten(key, leeftijd))} min</p>
                   </button>
+                  </Fragment>
                 ))}
               </div>
             </div>
