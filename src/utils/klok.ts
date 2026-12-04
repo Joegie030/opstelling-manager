@@ -9,6 +9,13 @@ export function getKlokMinuten({ klok, minuten }: Kwart, nu: number): number {
   return Math.min((klok.verstrekenMs + lopend) / MINUUT, minuten);
 }
 
+/** De hoeveelste minuut er bezig is (de eerste is 1); onbekend als de klok niet is gestart of het kwart voorbij is. */
+export function getSpeelminuut(wedstrijd: Wedstrijd, kwartIndex: number, nu: number): number | undefined {
+  const kwart = wedstrijd.kwarten[kwartIndex];
+  if (!kwart.klok || isAfgelopen(wedstrijd, kwartIndex)) return undefined;
+  return Math.min(Math.floor(getKlokMinuten(kwart, nu)) + 1, Math.ceil(kwart.minuten));
+}
+
 export function isTijdOm(kwart: Kwart, nu: number): boolean {
   return !!kwart.klok && getKlokMinuten(kwart, nu) >= kwart.minuten;
 }

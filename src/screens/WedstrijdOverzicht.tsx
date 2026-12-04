@@ -1,4 +1,4 @@
-import { Bus, Copy, Eye, Home, Plus, Trash2, X } from 'lucide-react';
+import { Copy, Eye, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Wedstrijd } from '../types';
 import { formatDag, getTypeNaam } from '../utils/formatters';
@@ -7,6 +7,7 @@ import { getUitslag, isGespeeld } from '../utils/uitslag';
 import { GeplandeWedstrijd, isGewijzigdInAgenda, koppelAgenda } from '../utils/agenda';
 import { AgendaStatus } from '../hooks/useAgenda';
 import AgendaOverzicht from '../components/AgendaOverzicht';
+import ThuisUitLabel from '../components/ThuisUitLabel';
 
 interface WedstrijdOverzichtProps {
   wedstrijden: Wedstrijd[];
@@ -81,8 +82,6 @@ export default function WedstrijdOverzicht({
 
   const WedstrijdCard = ({ wedstrijd, isKomend }: { wedstrijd: Wedstrijd; isKomend: boolean }) => {
     const isThuis = wedstrijd.thuisUit !== 'uit';
-    const ThuisUitIcoon = isThuis ? Home : Bus;
-    const badgeBg = isThuis ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700';
     const uitslag = getUitslag(wedstrijd);
     const inAgenda = bijWedstrijd.get(wedstrijd.id);
     const uitslagKleur =
@@ -107,10 +106,7 @@ export default function WedstrijdOverzicht({
           <span className="text-xs sm:text-sm font-semibold text-gray-700">
             {formatDag(wedstrijd.datum) || wedstrijd.datum}{wedstrijd.tijd && ` · ${wedstrijd.tijd}`}
           </span>
-          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${badgeBg}`}>
-            <ThuisUitIcoon className="w-3.5 h-3.5" aria-hidden="true" />
-            {isThuis ? 'Thuis' : 'Uit'}
-          </span>
+          <ThuisUitLabel isThuis={isThuis} />
         </div>
 
         {/* Rij 2: Wie tegen wie (thuisploeg voorop) met uitslag - Type */}

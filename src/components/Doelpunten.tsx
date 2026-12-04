@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Plus, Trash2, X } from 'lucide-react';
 import { Doelpunt, Speler, Wedstrijd } from '../types';
+import { getSpeelminuut } from '../utils/klok';
 import { getUitslag } from '../utils/uitslag';
 import { speelKwart } from '../utils/wissels';
 
@@ -33,15 +34,18 @@ export default function Doelpunten({ kwartIndex, wedstrijd, spelers, onVoegDoelp
   ].filter(g => g.spelers.length > 0);
 
   const voegToe = (doelpunt: Omit<Doelpunt, 'id'>) => {
-    onVoegDoelpuntToe(kwartIndex, doelpunt);
+    const minuut = getSpeelminuut(wedstrijd, kwartIndex, Date.now());
+    // Firestore weigert undefined, dus alleen meegeven als de minuut bekend is
+    onVoegDoelpuntToe(kwartIndex, minuut ? { ...doelpunt, minuut } : doelpunt);
     setAantalNaTik(doelpunten.length + 1);
     setKiesSpeler(false);
   };
 
   const omschrijf = (d: Doelpunt) =>
-    d.type === 'tegenstander'
+    (d.type === 'tegenstander'
       ? 'Tegendoelpunt'
-      : `Doelpunt ${spelers.find(s => s.id === d.spelerId)?.naam ?? '(speler onbekend)'}`;
+      : `Doelpunt ${spelers.find(s => s.id === d.spelerId)?.naam ?? '(speler onbekend)'}`) +
+    (d.minuut ? ` (${d.minuut}')` : '');
 
   return (
     <div className="border border-blue-300 bg-blue-50 rounded-lg p-2 text-sm">

@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Bus, ChevronDown, ChevronUp, Home } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ALLE_THEMAS, EVALUATIE_PUNTEN, GEVOEL_BIJ_KWART } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
+import WedstrijdResultaat from './WedstrijdResultaat';
 import WedstrijdTerugblik from './WedstrijdTerugblik';
-import { formatResultaat } from '../utils/formatters';
-import { formatMin } from '../utils/speeltijd';
 import { getKeepers, speelKwart } from '../utils/wissels';
 
 export function WedstrijdSamenvatting() {
@@ -141,7 +140,6 @@ export function WedstrijdSamenvatting() {
 
   const eindstand = berekenEindstand();
   const stats = berekenWedstrijdStats();
-  const result = formatResultaat(eindstand.eigenDoelpunten, eindstand.tegenstanderDoelpunten);
 
   const SectionButton = ({ section, label, icon }: { section: keyof typeof sections; label: string; icon: string }) => (
     <button
@@ -162,8 +160,8 @@ export function WedstrijdSamenvatting() {
 
   return (
     <div className="border-2 border-purple-400 rounded-lg overflow-hidden bg-purple-50">
-      <div className="bg-purple-100 border-b-2 border-purple-400 p-4">
-        <h2 className="text-2xl font-bold text-purple-900">📊 Wedstrijd Samenvatting & Statistieken</h2>
+      <div className="bg-purple-100 border-b-2 border-purple-400 px-4 py-3">
+        <h2 className="text-lg sm:text-2xl font-bold text-purple-900">📊 Wedstrijdsamenvatting</h2>
       </div>
 
       <div className="bg-white">
@@ -171,53 +169,8 @@ export function WedstrijdSamenvatting() {
         <div className="border-b-2 border-gray-200">
           <SectionButton section="resultaat" label="Resultaat" icon="🎯" />
           {sections.resultaat && (
-            <div className="p-4 space-y-3 bg-gray-50">
-              <div className="bg-white border-l-4 border-purple-500 p-3 rounded">
-                <p className="text-sm text-gray-700">
-                  {wedstrijd.thuisUit === 'uit' ? (
-                    <>
-                      <strong>{teamNaam}</strong> speelde uit tegen <strong>{wedstrijd.tegenstander || 'Tegenstander'}</strong> op {wedstrijd.datum}.
-                    </>
-                  ) : (
-                    <>
-                      <strong>{teamNaam}</strong> speelde thuis tegen <strong>{wedstrijd.tegenstander || 'Tegenstander'}</strong> op {wedstrijd.datum}.
-                    </>
-                  )}
-                </p>
-                <p className="text-sm text-gray-700 mt-2">
-                  De wedstrijd eindigde in een <strong>{result.text} {result.emoji}</strong>.
-                </p>
-              </div>
-              
-              {wedstrijd.thuisUit === 'uit' ? (
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-3 text-center">
-                    <div className="text-3xl font-bold text-gray-600">{eindstand.tegenstanderDoelpunten}</div>
-                    <div className="text-xs text-gray-600 mt-1">{wedstrijd.tegenstander || 'Tegenstander'} <Home className="w-3.5 h-3.5 inline -mt-0.5" aria-hidden="true" /></div>
-                  </div>
-                  <div className="flex items-center justify-center">
-                    <div className="text-2xl font-bold text-gray-500">-</div>
-                  </div>
-                  <div className="bg-blue-50 border-2 border-blue-300 rounded-lg p-3 text-center">
-                    <div className="text-3xl font-bold text-blue-600">{eindstand.eigenDoelpunten}</div>
-                    <div className="text-xs text-gray-600 mt-1">{teamNaam} <Bus className="w-3.5 h-3.5 inline -mt-0.5" aria-hidden="true" /></div>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="bg-blue-50 border-2 border-blue-300 rounded-lg p-3 text-center">
-                    <div className="text-3xl font-bold text-blue-600">{eindstand.eigenDoelpunten}</div>
-                    <div className="text-xs text-gray-600 mt-1">{teamNaam} <Home className="w-3.5 h-3.5 inline -mt-0.5" aria-hidden="true" /></div>
-                  </div>
-                  <div className="flex items-center justify-center">
-                    <div className="text-2xl font-bold text-gray-500">-</div>
-                  </div>
-                  <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-3 text-center">
-                    <div className="text-3xl font-bold text-gray-600">{eindstand.tegenstanderDoelpunten}</div>
-                    <div className="text-xs text-gray-600 mt-1">{wedstrijd.tegenstander || 'Tegenstander'}</div>
-                  </div>
-                </div>
-              )}
+            <div className="p-4 bg-gray-50">
+              <WedstrijdResultaat wedstrijd={wedstrijd} teamNaam={teamNaam} />
             </div>
           )}
         </div>
@@ -293,7 +246,7 @@ export function WedstrijdSamenvatting() {
                 
                 const makers = (kwart.doelpunten || [])
                   .filter(d => d.type === 'eigen')
-                  .map(d => spelers.find(s => s.id === d.spelerId)?.naam ?? 'Onbekend');
+                  .map(d => (spelers.find(s => s.id === d.spelerId)?.naam ?? 'Onbekend') + (d.minuut ? ` (${d.minuut}')` : ''));
 
                 const gevoel = GEVOEL_BIJ_KWART.find(g => kwart.observaties?.includes(g.id));
                 const observaties = (['goed', 'beter'] as const).flatMap(soort =>
@@ -308,10 +261,9 @@ export function WedstrijdSamenvatting() {
                         <div className="font-bold text-sm">
                           Kwart {kwart.nummer}{gevoel && ` ${gevoel.emoji} ${gevoel.label}`}
                         </div>
-                        <div className="text-xs text-gray-600 mt-1">
-                          {makers.length > 0 && <span>⚽ {makers.join(', ')} • </span>}
-                          <span className="text-gray-500">{formatMin(kwart.minuten)} min</span>
-                        </div>
+                        {makers.length > 0 && (
+                          <div className="text-xs text-gray-600 mt-1">⚽ {makers.join(', ')}</div>
+                        )}
                       </div>
                       <div className="text-right">
                         <div className="font-bold text-lg">

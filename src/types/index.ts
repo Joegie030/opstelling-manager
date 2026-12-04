@@ -21,6 +21,7 @@ export interface Doelpunt {
   id: number;
   type: 'eigen' | 'tegenstander';  // Wie scoorde
   spelerId?: number;                // Speler die scoorde (optioneel)
+  minuut?: number;                  // Minuut in het kwart (vanaf 1); alleen als de klok is gebruikt
 }
 
 export interface Klok {
