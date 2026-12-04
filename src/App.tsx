@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { LogOut, Loader } from 'lucide-react';
-import { Speler, Wedstrijd, Doelpunt, formaties, CoachInvite } from './types';
+import { Speler, Wedstrijd, Kwart, formaties, CoachInvite } from './types';
 import TeamBeheer from './screens/TeamBeheer.tsx';
 import Statistieken from './screens/Statistieken.tsx';
 import WedstrijdOverzicht from './screens/WedstrijdOverzicht.tsx';
@@ -18,7 +18,6 @@ import {
   getSpelers, 
   getWedstrijden,
   saveSpelers, 
-  saveWedstrijden, 
   saveTeamInfo,
   createTeam,
   deleteTeam,
@@ -34,6 +33,8 @@ import {
 } from './firebase/firebaseService';
 import { getFormatieNaam } from './utils/formatters';
 import { laadTeamInfo, TeamInfo } from './utils/teamData';
+import { useWedstrijden } from './hooks/useWedstrijden';
+import OpslagMelding from './components/OpslagMelding';
 
 function App() {
   // Auth state
@@ -49,11 +50,25 @@ function App() {
 
   // App state
   const [spelers, setSpelers] = useState<Speler[]>([]);
-  const [wedstrijden, setWedstrijden] = useState<Wedstrijd[]>([]);
+  const {
+    wedstrijden,
+    status: opslagStatus,
+    toonWedstrijden,
+    voegWedstrijdToe,
+    updateWedstrijd,
+    haalWedstrijdWeg,
+    wisWedstrijden,
+    vergeetTeam,
+    slaNuOp,
+    heeftOnopgeslagen
+  } = useWedstrijden();
+  const [teamDataLaden, setTeamDataLaden] = useState(false);
+  const laatsteLaadbeurt = useRef(0);
   const [clubNaam, setClubNaam] = useState('');
   const [teamNaam, setTeamNaam] = useState('');
   const [huidigScherm, setHuidigScherm] = useState('wedstrijden');
-  const [huidgeWedstrijd, setHuidgeWedstrijd] = useState<Wedstrijd | null>(null);
+  const [huidigeWedstrijdId, setHuidigeWedstrijdId] = useState<number | null>(null);
+  const huidigeWedstrijd = wedstrijden.find(w => w.id === huidigeWedstrijdId) ?? null;
   const [formatieModal, setFormatieModal] = useState(false);
   const [kopieerModal, setKopieerModal] = useState<{
     open: boolean;
@@ -138,6 +153,10 @@ function App() {
   // ✨ EFFECT 3: Load team data when team selected (seizoenen verwijderd!)
   useEffect(() => {
     if (selectedTeamId) {
+      // Een open wedstrijd hoort bij het vorige team
+      setHuidigeWedstrijdId(null);
+      setHuidigScherm(scherm => (scherm === 'wedstrijd' ? 'wedstrijden' : scherm));
+      toonWedstrijden(selectedTeamId, []);
       loadTeamData(selectedTeamId);
     }
   }, [selectedTeamId]);
@@ -152,15 +171,7 @@ function App() {
     }
   }, [spelers]);
 
-  // ✨ EFFECT 5: Auto-save wedstrijden naar Firestore (seizoenId verwijderd!)
-  useEffect(() => {
-    if (selectedTeamId && wedstrijden.length > 0) {
-      const saveTimeout = setTimeout(() => {
-        saveWedstrijden(selectedTeamId, wedstrijden).catch(console.error);
-      }, 1000);
-      return () => clearTimeout(saveTimeout);
-    }
-  }, [wedstrijden]);
+  // Wedstrijden worden opgeslagen door useWedstrijden
 
   // ✨ EFFECT 6: Auto-save team info naar Firestore (teamId nodig)
   useEffect(() => {
@@ -198,6 +209,8 @@ function App() {
 
   // ✨ Laad team data van Firestore (seizoenId verwijderd!)
   const loadTeamData = async (teamId: string) => {
+    const laadbeurt = ++laatsteLaadbeurt.current;
+    setTeamDataLaden(true);
     try {
       const [team, spelers, wedstrijden] = await Promise.all([
         getTeam(teamId),
@@ -205,12 +218,20 @@ function App() {
         getWedstrijden(teamId)
       ]);
 
+      // Intussen een ander team gekozen? Dan is dit antwoord verouderd.
+      if (laadbeurt !== laatsteLaadbeurt.current) return;
+
       setSpelers(spelers);
-      setWedstrijden(wedstrijden);
-      setClubNaam(team?.clubNaam || '');
-      setTeamNaam(team?.teamNaam || '');
+      toonWedstrijden(teamId, wedstrijden);
+      // Zonder team is het laden mislukt; lege namen zouden automatisch worden opgeslagen.
+      if (team) {
+        setClubNaam(team.clubNaam || '');
+        setTeamNaam(team.teamNaam || '');
+      }
     } catch (error) {
       console.error('Error loading team data:', error);
+    } finally {
+      if (laadbeurt === laatsteLaadbeurt.current) setTeamDataLaden(false);
     }
   };
 
@@ -247,9 +268,8 @@ function App() {
       }))
     };
     
-    setWedstrijden([...wedstrijden, gekopieerd]);
+    voegWedstrijdToe(gekopieerd);
     setKopieerModal({ open: false, wedstrijd: null, datum: '', tegenstander: '' });
-    setHuidgeWedstrijd(gekopieerd);
     setHuidigScherm('wedstrijden');
   };
 
@@ -257,8 +277,7 @@ function App() {
   const verwijderWedstrijd = async (id: number) => {
     try {
       // 1. Verwijder lokaal uit state
-      const updatedWedstrijden = wedstrijden.filter(w => w.id !== id);
-      setWedstrijden(updatedWedstrijden);
+      haalWedstrijdWeg(id);
       
       // 2. Verwijder uit Firebase
       if (selectedTeamId) {
@@ -286,57 +305,16 @@ function App() {
     setSpelers([...spelers, newSpeler]);
   };
 
-  // ✨ WISSEL HANDLERS
-  const handleVoegWisselToe = (kwartIndex: number) => {
-    const updated = {
-      ...huidgeWedstrijd!,
-      kwarten: huidgeWedstrijd!.kwarten.map((k, i) => {
-        if (i === kwartIndex) {
-          const newId = Math.max(...k.wissels.map(w => w.id), 0) + 1;
-          return {
-            ...k,
-            wissels: [...k.wissels, { id: newId, positie: '', wisselSpelerId: '' }]
-          };
-        }
-        return k;
-      })
-    };
-    setHuidgeWedstrijd(updated);
-    setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
+  // Wijzig de geopende wedstrijd, of één kwart daarvan
+  const wijzigWedstrijd = (wijzig: (w: Wedstrijd) => Wedstrijd) => {
+    if (huidigeWedstrijdId !== null) updateWedstrijd(huidigeWedstrijdId, wijzig);
   };
 
-  const handleUpdateWissel = (kwartIndex: number, wisselIndex: number, veld: 'positie' | 'wisselSpelerId', waarde: string) => {
-    const updated = {
-      ...huidgeWedstrijd!,
-      kwarten: huidgeWedstrijd!.kwarten.map((k, i) => {
-        if (i === kwartIndex) {
-          return {
-            ...k,
-            wissels: k.wissels.map((w, idx) => idx === wisselIndex ? { ...w, [veld]: waarde } : w)
-          };
-        }
-        return k;
-      })
-    };
-    setHuidgeWedstrijd(updated);
-    setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-  };
-
-  const handleVerwijderWissel = (kwartIndex: number, wisselIndex: number) => {
-    const updated = {
-      ...huidgeWedstrijd!,
-      kwarten: huidgeWedstrijd!.kwarten.map((k, i) => {
-        if (i === kwartIndex) {
-          return {
-            ...k,
-            wissels: k.wissels.filter((_, idx) => idx !== wisselIndex)
-          };
-        }
-        return k;
-      })
-    };
-    setHuidgeWedstrijd(updated);
-    setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
+  const wijzigKwart = (kwartIndex: number, wijzig: (k: Kwart) => Kwart) => {
+    wijzigWedstrijd(w => ({
+      ...w,
+      kwarten: w.kwarten.map((k, i) => (i === kwartIndex ? wijzig(k) : k))
+    }));
   };
 
   // Maak nieuw team aan
@@ -389,6 +367,7 @@ function App() {
 
     try {
       console.log('🔵 Deleting team:', teamIdToDelete);
+      vergeetTeam(teamIdToDelete);
       await deleteTeam(currentCoach.uid, teamIdToDelete);
       
       // Update state
@@ -414,7 +393,7 @@ function App() {
         setClubNaam('');
         setTeamNaam('');
         setSpelers([]);
-        setWedstrijden([]);
+        wisWedstrijden();
         console.log('✅ All teams deleted, back to team creation');
       }
 
@@ -437,11 +416,12 @@ function App() {
       
       // 2. Bij gast-speler: verwijder ook uit wedstrijden (afwezigeSpelers)
       if (speler?.type === 'gast') {
-        const updatedWedstrijden = wedstrijden.map(w => ({
-          ...w,
-          afwezigeSpelers: (w.afwezigeSpelers || []).filter(sid => sid !== id)
-        }));
-        setWedstrijden(updatedWedstrijden);
+        wedstrijden
+          .filter(w => w.afwezigeSpelers?.includes(id))
+          .forEach(w => updateWedstrijd(w.id, huidig => ({
+            ...huidig,
+            afwezigeSpelers: (huidig.afwezigeSpelers || []).filter(sid => sid !== id)
+          })));
       }
       
       // 3. Verwijder uit Firebase (JUISTE IMPORT NAAM!)
@@ -462,12 +442,19 @@ function App() {
   // Logout handler
   const handleLogout = async () => {
     try {
+      // Na uitloggen kan er niets meer worden opgeslagen
+      if (heeftOnopgeslagen()) {
+        await Promise.race([slaNuOp(), new Promise(klaar => setTimeout(klaar, 5000))]);
+        if (heeftOnopgeslagen() && !confirm('Niet alle wijzigingen zijn opgeslagen. Toch uitloggen? Je raakt die wijzigingen dan kwijt.')) {
+          return;
+        }
+      }
       await logoutCoach();
       setCurrentCoach(null);
       setSelectedTeamId(null);
       setTeams([]);
       setSpelers([]);
-      setWedstrijden([]);
+      wisWedstrijden();
     } catch (error) {
       console.error('Logout error:', error);
     }
@@ -550,7 +537,7 @@ function App() {
       onScreenChange={(screenId) => {
         setHuidigScherm(screenId);
         if (screenId === 'team') {
-          setHuidgeWedstrijd(null);
+          setHuidigeWedstrijdId(null);
         }
       }}
       activeScreen={huidigScherm}
@@ -570,13 +557,20 @@ function App() {
         />
       )}
 
-      {huidigScherm === 'wedstrijden' && (
+      {huidigScherm === 'wedstrijden' && teamDataLaden && (
+        <div className="flex items-center justify-center gap-2 py-12 text-gray-600">
+          <Loader className="w-6 h-6 animate-spin text-blue-500" />
+          Wedstrijden laden...
+        </div>
+      )}
+
+      {huidigScherm === 'wedstrijden' && !teamDataLaden && (
         <WedstrijdOverzicht
           wedstrijden={wedstrijden}
           teamNaam={teamNaam}
           onNieuweWedstrijd={() => setFormatieModal(true)}
           onBekijk={(w) => {
-            setHuidgeWedstrijd(w);
+            setHuidigeWedstrijdId(w.id);
             setHuidigScherm('wedstrijd');
           }}
           onKopieer={kopieerWedstrijd}
@@ -585,162 +579,62 @@ function App() {
       )}
 
       {/* ✅ STAP 4: WEDSTRIJD OPSTELLING SCHERM - ADDED clubNaam & teamNaam */}
-      {huidigScherm === 'wedstrijd' && huidgeWedstrijd && (
+      {huidigScherm === 'wedstrijd' && huidigeWedstrijd && (
         <WedstrijdOpstelling
-          wedstrijd={huidgeWedstrijd}
+          wedstrijd={huidigeWedstrijd}
           wedstrijden={wedstrijden}
           spelers={spelers}
           clubNaam={clubNaam}
           teamNaam={teamNaam}
-          onUpdateDatum={(datum) => {
-            const updated = { ...huidgeWedstrijd, datum };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateTegenstander={(tegenstander) => {
-            const updated = { ...huidgeWedstrijd, tegenstander };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateThuisUit={(thuisUit) => {
-            const updated = { ...huidgeWedstrijd, thuisUit };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateWedstrijdType={(type) => {
-            const updated = { ...huidgeWedstrijd, type };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateWedstrijdNotities={(notities) => {
-            const updated = { ...huidgeWedstrijd, notities };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateWedstrijdThemas={(themas) => {
-            const updated = { ...huidgeWedstrijd, themas };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateWedstrijdFormatie={(formatie) => {
-            const updated = { ...huidgeWedstrijd, formatie };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateWedstrijdAfgelast={(isAfgelast) => {
-            const updated = { ...huidgeWedstrijd, isAfgelast };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onToggleAfwezig={(spelerId) => {
-            const updated = {
-              ...huidgeWedstrijd,
-              afwezigeSpelers: huidgeWedstrijd.afwezigeSpelers.includes(spelerId)
-                ? huidgeWedstrijd.afwezigeSpelers.filter(id => id !== spelerId)
-                : [...huidgeWedstrijd.afwezigeSpelers, spelerId]
+          onUpdateDatum={(datum) => wijzigWedstrijd(w => ({ ...w, datum }))}
+          onUpdateTegenstander={(tegenstander) => wijzigWedstrijd(w => ({ ...w, tegenstander }))}
+          onUpdateThuisUit={(thuisUit) => wijzigWedstrijd(w => ({ ...w, thuisUit }))}
+          onUpdateWedstrijdType={(type) => wijzigWedstrijd(w => ({ ...w, type: type as Wedstrijd['type'] }))}
+          onUpdateWedstrijdNotities={(notities) => wijzigWedstrijd(w => ({ ...w, notities }))}
+          onUpdateWedstrijdThemas={(themas) => wijzigWedstrijd(w => ({ ...w, themas }))}
+          onToggleAfwezig={(spelerId) => wijzigWedstrijd(w => {
+            const afwezig = w.afwezigeSpelers || [];
+            return {
+              ...w,
+              afwezigeSpelers: afwezig.includes(spelerId)
+                ? afwezig.filter(id => id !== spelerId)
+                : [...afwezig, spelerId]
             };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateKwartOpstelling={(kwartIndex, opstelling) => {
-            const updated = {
-              ...huidgeWedstrijd,
-              kwarten: huidgeWedstrijd.kwarten.map((k, i) =>
-                i === kwartIndex ? { ...k, opstelling } : k
-              )
-            };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateKwartWissels={(kwartIndex, wissels) => {
-            const updated = {
-              ...huidgeWedstrijd,
-              kwarten: huidgeWedstrijd.kwarten.map((k, i) =>
-                i === kwartIndex ? { ...k, wissels } : k
-              )
-            };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onVoegWisselToe={handleVoegWisselToe}
-          onUpdateWissel={handleUpdateWissel}
-          onVerwijderWissel={handleVerwijderWissel}
-          onUpdateKwartDoelpunten={(kwartIndex, doelpunten) => {
-            const updated = {
-              ...huidgeWedstrijd,
-              kwarten: huidgeWedstrijd.kwarten.map((k, i) =>
-                i === kwartIndex ? { ...k, doelpunten } : k
-              )
-            };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateKwartAantekeningen={(kwartIndex, aantekeningen) => {
-            const updated = {
-              ...huidgeWedstrijd,
-              kwarten: huidgeWedstrijd.kwarten.map((k, i) =>
-                i === kwartIndex ? { ...k, aantekeningen } : k
-              )
-            };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateKwartThemaBeoordeling={(kwartIndex, themaId, beoordeling) => {
-            const updated = {
-              ...huidgeWedstrijd,
-              kwarten: huidgeWedstrijd.kwarten.map((k, i) =>
-                i === kwartIndex
-                  ? {
-                      ...k,
-                      themaBeoordelingen: {
-                        ...k.themaBeoordelingen,
-                        [themaId]: beoordeling
-                      }
-                    }
-                  : k
-              )
-            };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onUpdateKwartObservaties={(kwartIndex, observaties) => {
-            const updated = {
-              ...huidgeWedstrijd,
-              kwarten: huidgeWedstrijd.kwarten.map((k, i) =>
-                i === kwartIndex ? { ...k, observaties } : k
-              )
-            };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onVoegDoelpuntToe={(kwartIndex, doelpunt) => {
-            const newId = Date.now() + Math.random();
-            const updated = {
-              ...huidgeWedstrijd,
-              kwarten: huidgeWedstrijd.kwarten.map((k, i) =>
-                i === kwartIndex 
-                  ? { 
-                      ...k, 
-                      doelpunten: [...(k.doelpunten || []), { ...doelpunt, id: newId }] 
-                    }
-                  : k
-              )
-            };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
-          onVerwijderDoelpunt={(kwartIndex, doelpuntId) => {
-            const updated = {
-              ...huidgeWedstrijd,
-              kwarten: huidgeWedstrijd.kwarten.map((k, i) =>
-                i === kwartIndex
-                  ? { ...k, doelpunten: (k.doelpunten || []).filter(d => d.id !== doelpuntId) }
-                  : k
-              )
-            };
-            setHuidgeWedstrijd(updated);
-            setWedstrijden(wedstrijden.map(w => w.id === updated.id ? updated : w));
-          }}
+          })}
+          onUpdateOpstelling={(kwartIndex, positie, spelerId) =>
+            wijzigKwart(kwartIndex, k => ({ ...k, opstelling: { ...k.opstelling, [positie]: spelerId } }))
+          }
+          onUpdateKwartOpstelling={(kwartIndex, opstelling) =>
+            wijzigKwart(kwartIndex, k => ({ ...k, opstelling }))
+          }
+          onVoegWisselToe={(kwartIndex) => wijzigKwart(kwartIndex, k => {
+            const wissels = k.wissels || [];
+            const id = Math.max(...wissels.map(w => w.id), 0) + 1;
+            return { ...k, wissels: [...wissels, { id, positie: '', wisselSpelerId: '' }] };
+          })}
+          onUpdateWissel={(kwartIndex, wisselIndex, veld, waarde) => wijzigKwart(kwartIndex, k => ({
+            ...k,
+            wissels: k.wissels.map((w, i) => (i === wisselIndex ? { ...w, [veld]: waarde } : w))
+          }))}
+          onVerwijderWissel={(kwartIndex, wisselIndex) => wijzigKwart(kwartIndex, k => ({
+            ...k,
+            wissels: k.wissels.filter((_, i) => i !== wisselIndex)
+          }))}
+          onUpdateKwartThemaBeoordeling={(kwartIndex, themaId, beoordeling) => wijzigKwart(kwartIndex, k => ({
+            ...k,
+            themaBeoordelingen: { ...k.themaBeoordelingen, [themaId]: beoordeling }
+          }))}
+          onUpdateKwartObservaties={(kwartIndex, observaties) =>
+            wijzigKwart(kwartIndex, k => ({ ...k, observaties }))
+          }
+          onVoegDoelpuntToe={(kwartIndex, doelpunt) => wijzigKwart(kwartIndex, k => ({
+            ...k,
+            doelpunten: [...(k.doelpunten || []), { ...doelpunt, id: Date.now() + Math.random() }]
+          }))}
+          onVerwijderDoelpunt={(kwartIndex, doelpuntId) => wijzigKwart(kwartIndex, k => ({
+            ...k,
+            doelpunten: (k.doelpunten || []).filter(d => d.id !== doelpuntId)
+          }))}
           onSluiten={() => setHuidigScherm('wedstrijden')}
         />
       )}
@@ -762,7 +656,7 @@ function App() {
             onWisAlles={() => {
               if (confirm('Weet je zeker dat je alles wilt wissen?')) {
                 setSpelers([]);
-                setWedstrijden([]);
+                wisWedstrijden();
               }
             }}
             teamId={selectedTeamId}
@@ -843,9 +737,9 @@ function App() {
                             observaties: []
                           }))
                       };
-                      setWedstrijden([...wedstrijden, newWedstrijd]);
+                      voegWedstrijdToe(newWedstrijd);
                       setFormatieModal(false);
-                      setHuidgeWedstrijd(newWedstrijd);
+                      setHuidigeWedstrijdId(newWedstrijd.id);
                       setHuidigScherm('wedstrijd');
                     }}
                     className="w-full p-4 border-2 border-gray-300 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-colors text-left"
@@ -923,6 +817,7 @@ function App() {
           </div>
         </div>
       )}
+      <OpslagMelding status={opslagStatus} onOpnieuw={slaNuOp} />
     </Navigation>
   );
 }
