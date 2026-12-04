@@ -13,7 +13,7 @@ export interface Wissel {
   id: number;
   positie: string;
   wisselSpelerId: string;
-  minuten?: number;  // Op welk moment wisselde (6.25 of 12.5 per kwart)
+  minuut?: number;  // Moment van de wissel. Zonder minuut: halverwege, of alleen gepland als de klok is gebruikt
 }
 
 // ✅ GECORRIGEERDE Doelpunt
@@ -21,6 +21,11 @@ export interface Doelpunt {
   id: number;
   type: 'eigen' | 'tegenstander';  // Wie scoorde
   spelerId?: number;                // Speler die scoorde (optioneel)
+}
+
+export interface Klok {
+  gestartOp: number | null;  // Tijdstip (ms) van de laatste start; null bij pauze
+  verstrekenMs: number;      // Speeltijd van vóór de laatste start
 }
 
 export interface Kwart {
@@ -32,6 +37,7 @@ export interface Kwart {
   themaBeoordelingen?: Record<string, 'goed' | 'beter' | null>;
   observaties?: string[];
   regelCheckWarnings?: string[];  // Validator feedback (keeper-wissel, dubbele bank, etc)
+  klok?: Klok;  // Aanwezig zodra het kwart met de klok is gestart
   variantFormatie?: FormatieId;  // Eigen formatie van dit kwart; anders geldt die van de wedstrijd
 }
 

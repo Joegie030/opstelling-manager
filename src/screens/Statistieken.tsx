@@ -1,4 +1,5 @@
 import { Speler, Wedstrijd, Doelpunt, ALLE_THEMAS } from '../types';
+import { getGespeeldePosities } from '../utils/wissels';
 import { berekenTeamPrestaties, berekenTopscorers, berekenSpeelminutenDetail } from '../utils/calculations';
 import { formatResultaat } from '../utils/formatters';
 
@@ -53,7 +54,7 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
         const kwartWon = eigenDoelpunten > tegenstanderDoelpunten;
         const kwartDraw = eigenDoelpunten === tegenstanderDoelpunten;
 
-        Object.entries(k.opstelling).forEach(([pos, sid]) => {
+        getGespeeldePosities(k).forEach(({ spelerId: sid, positie: pos }) => {
           if (sid && stats[Number(sid)]) {
             if (!stats[Number(sid)].posities[pos]) {
               stats[Number(sid)].posities[pos] = { count: 0, wins: 0, draws: 0, successRate: 0, percentage: 0 };
@@ -63,19 +64,6 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
               stats[Number(sid)].posities[pos].wins += 1;
             } else if (kwartDraw) {
               stats[Number(sid)].posities[pos].draws += 1;
-            }
-          }
-        });
-        k.wissels?.forEach(w => {
-          if (w.wisselSpelerId && stats[Number(w.wisselSpelerId)]) {
-            if (!stats[Number(w.wisselSpelerId)].posities[w.positie]) {
-              stats[Number(w.wisselSpelerId)].posities[w.positie] = { count: 0, wins: 0, draws: 0, successRate: 0, percentage: 0 };
-            }
-            stats[Number(w.wisselSpelerId)].posities[w.positie].count += 1;
-            if (kwartWon) {
-              stats[Number(w.wisselSpelerId)].posities[w.positie].wins += 1;
-            } else if (kwartDraw) {
-              stats[Number(w.wisselSpelerId)].posities[w.positie].draws += 1;
             }
           }
         });
@@ -145,7 +133,7 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
         }
 
         // Track player positions and goals
-        Object.entries(kwart.opstelling).forEach(([pos, sid]) => {
+        getGespeeldePosities(kwart).forEach(({ spelerId: sid, positie: pos }) => {
           if (sid && stats[Number(sid)]) {
             const spelerId = Number(sid);
             if (!stats[spelerId].posities[pos]) {
@@ -165,30 +153,6 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
             stats[spelerId].posities[pos].kwarten[kwartKey].goals += (goalsInKwart[spelerId] || 0);
             stats[spelerId].posities[pos].totalCount += 1;
             stats[spelerId].posities[pos].totalGoals += (goalsInKwart[spelerId] || 0);
-          }
-        });
-
-        // Also track substitutes (wissels)
-        kwart.wissels?.forEach(wissel => {
-          if (wissel.wisselSpelerId && stats[Number(wissel.wisselSpelerId)]) {
-            const spelerId = Number(wissel.wisselSpelerId);
-            if (!stats[spelerId].posities[wissel.positie]) {
-              stats[spelerId].posities[wissel.positie] = { 
-                kwarten: {},
-                totalCount: 0,
-                totalGoals: 0
-              };
-            }
-            
-            const kwartKey = `Kwart ${kwart.nummer}`;
-            if (!stats[spelerId].posities[wissel.positie].kwarten[kwartKey]) {
-              stats[spelerId].posities[wissel.positie].kwarten[kwartKey] = { count: 0, goals: 0 };
-            }
-            
-            stats[spelerId].posities[wissel.positie].kwarten[kwartKey].count += 1;
-            stats[spelerId].posities[wissel.positie].kwarten[kwartKey].goals += (goalsInKwart[spelerId] || 0);
-            stats[spelerId].posities[wissel.positie].totalCount += 1;
-            stats[spelerId].posities[wissel.positie].totalGoals += (goalsInKwart[spelerId] || 0);
           }
         });
       });

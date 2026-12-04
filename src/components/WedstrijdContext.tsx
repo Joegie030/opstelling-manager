@@ -15,9 +15,6 @@ interface WedstrijdContextType {
   onUpdateSpeeltijd: (minuten: number) => void;
   onToggleAfwezig: (spelerId: number) => void;
   onUpdateOpstelling: (kwartIndex: number, positie: string, spelerId: string) => void;
-  onVoegWisselToe: (kwartIndex: number) => void;
-  onUpdateWissel: (kwartIndex: number, wisselIndex: number, veld: 'positie' | 'wisselSpelerId', waarde: string) => void;
-  onVerwijderWissel: (kwartIndex: number, wisselIndex: number) => void;
   onVoegDoelpuntToe: (kwartIndex: number, doelpunt: Omit<Doelpunt, 'id'>) => void;
   onVerwijderDoelpunt: (kwartIndex: number, doelpuntId: number) => void;
   onUpdateWedstrijdNotities: (notities: string) => void;

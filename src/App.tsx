@@ -279,7 +279,7 @@ function App() {
       notities: '',
       themas: [],
       afwezigeSpelers: [],
-      kwarten: vulVasteKeeperIn(kopieerModal.wedstrijd.kwarten.map(kwart => ({
+      kwarten: vulVasteKeeperIn(kopieerModal.wedstrijd.kwarten.map(({ klok: _klok, ...kwart }) => ({
         ...kwart,
         doelpunten: [],
         wissels: [],
@@ -670,19 +670,11 @@ function App() {
             ...w,
             kwarten: w.kwarten.map((k, i) => (i === kwartIndex ? wijzigKwartFormatie(w, k, formatie) : k))
           }))}
-          onVoegWisselToe={(kwartIndex) => wijzigKwart(kwartIndex, k => {
-            const wissels = k.wissels || [];
-            const id = Math.max(...wissels.map(w => w.id), 0) + 1;
-            return { ...k, wissels: [...wissels, { id, positie: '', wisselSpelerId: '' }] };
-          })}
           onUpdateWissel={(kwartIndex, wisselIndex, veld, waarde) => wijzigKwart(kwartIndex, k => ({
             ...k,
             wissels: k.wissels.map((w, i) => (i === wisselIndex ? { ...w, [veld]: waarde } : w))
           }))}
-          onVerwijderWissel={(kwartIndex, wisselIndex) => wijzigKwart(kwartIndex, k => ({
-            ...k,
-            wissels: k.wissels.filter((_, i) => i !== wisselIndex)
-          }))}
+          onPasWedstrijdAan={wijzigWedstrijd}
           onUpdateKwartThemaBeoordeling={(kwartIndex, themaId, beoordeling) => wijzigKwart(kwartIndex, k => ({
             ...k,
             themaBeoordelingen: { ...k.themaBeoordelingen, [themaId]: beoordeling }

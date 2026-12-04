@@ -1,5 +1,5 @@
 import { Speler, Wedstrijd } from '../types';
-import { getWisselMinuut } from './speeltijd';
+import { getKeepers, speelKwart } from './wissels';
 
 /**
  * Berekent statistieken voor een specifieke wedstrijd
@@ -26,24 +26,15 @@ export function berekenWedstrijdStats(
   wedstrijd.kwarten.forEach(kwart => {
     const spelersMetMinuten: Record<string, number> = {};
     
-    Object.entries(kwart.opstelling).forEach(([pos, sid]) => {
-      if (sid && stats[Number(sid)]) {
-        const wissel = kwart.wissels?.find(w => w.positie === pos);
-        const min = wissel && wissel.wisselSpelerId ? getWisselMinuut(kwart) : kwart.minuten;
-        stats[Number(sid)].minuten += min;
-        spelersMetMinuten[sid] = (spelersMetMinuten[sid] || 0) + min;
-        if (pos === 'Keeper') stats[Number(sid)].keeperBeurten += 1;
-      }
+    speelKwart(kwart).periodes.forEach(({ spelerId, van, tot }) => {
+      if (!stats[Number(spelerId)]) return;
+      stats[Number(spelerId)].minuten += tot - van;
+      spelersMetMinuten[spelerId] = (spelersMetMinuten[spelerId] || 0) + tot - van;
     });
-    
-    kwart.wissels?.forEach(w => {
-      if (w.wisselSpelerId && stats[Number(w.wisselSpelerId)]) {
-        stats[Number(w.wisselSpelerId)].minuten += getWisselMinuut(kwart);
-        spelersMetMinuten[w.wisselSpelerId] = (spelersMetMinuten[w.wisselSpelerId] || 0) + getWisselMinuut(kwart);
-        if (w.positie === 'Keeper') stats[Number(w.wisselSpelerId)].keeperBeurten += 1;
-      }
+    getKeepers(kwart).forEach(spelerId => {
+      if (stats[Number(spelerId)]) stats[Number(spelerId)].keeperBeurten += 1;
     });
-    
+
     spelers.forEach(s => {
       const gespeeld = spelersMetMinuten[s.id.toString()] || 0;
       const wissel = kwart.minuten - gespeeld;
@@ -80,14 +71,8 @@ export function berekenTotaalKeeperBeurten(
     }
 
     w.kwarten.forEach(kwart => {
-      const keeperId = kwart.opstelling['Keeper'];
-      if (keeperId) {
+      getKeepers(kwart).forEach(keeperId => {
         totaalKeeperTelling[Number(keeperId)] = (totaalKeeperTelling[Number(keeperId)] || 0) + 1;
-      }
-      kwart.wissels?.forEach(wissel => {
-        if (wissel.positie === 'Keeper' && wissel.wisselSpelerId) {
-          totaalKeeperTelling[Number(wissel.wisselSpelerId)] = (totaalKeeperTelling[Number(wissel.wisselSpelerId)] || 0) + 1;
-        }
       });
     });
   });
@@ -151,25 +136,12 @@ export function berekenSpeelminutenDetail(
       const minutesPerKwart = kwart.minuten;
       const spelersThisKwart: Record<number, number> = {};
 
-      Object.entries(kwart.opstelling).forEach(([pos, sid]) => {
-        if (sid && stats[Number(sid)]) {
-          const wissel = kwart.wissels?.find(w => w.positie === pos);
-          if (wissel && wissel.wisselSpelerId) {
-            stats[Number(sid)].regeliarMinuten += getWisselMinuut(kwart);
-            spelersThisKwart[Number(sid)] = getWisselMinuut(kwart);
-          } else {
-            stats[Number(sid)].regeliarMinuten += minutesPerKwart;
-            spelersThisKwart[Number(sid)] = minutesPerKwart;
-          }
-        }
-      });
-
-      kwart.wissels?.forEach(w => {
-        if (w.wisselSpelerId && stats[Number(w.wisselSpelerId)]) {
-          const minuten = getWisselMinuut(kwart);
-          stats[Number(w.wisselSpelerId)].wisselMinuten += minuten;
-          spelersThisKwart[Number(w.wisselSpelerId)] = (spelersThisKwart[Number(w.wisselSpelerId)] || 0) + minuten;
-        }
+      speelKwart(kwart).periodes.forEach(({ spelerId, van, tot, isInvaller }) => {
+        const stat = stats[Number(spelerId)];
+        if (!stat) return;
+        if (isInvaller) stat.wisselMinuten += tot - van;
+        else stat.regeliarMinuten += tot - van;
+        spelersThisKwart[Number(spelerId)] = (spelersThisKwart[Number(spelerId)] || 0) + tot - van;
       });
 
       spelers.forEach(s => {
@@ -186,12 +158,7 @@ export function berekenSpeelminutenDetail(
     const spelersInWed = new Set<number>();
     const wedstrijdDuur = wed.kwarten.reduce((som, k) => som + k.minuten, 0);
     wed.kwarten.forEach(k => {
-      Object.values(k.opstelling).forEach(sid => {
-        if (sid) spelersInWed.add(Number(sid));
-      });
-      k.wissels?.forEach(w => {
-        if (w.wisselSpelerId) spelersInWed.add(Number(w.wisselSpelerId));
-      });
+      speelKwart(k).periodes.forEach(p => spelersInWed.add(Number(p.spelerId)));
     });
     spelersInWed.forEach(sid => {
       if (stats[sid]) {

@@ -3,7 +3,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ALLE_THEMAS } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import { formatResultaat } from '../utils/formatters';
-import { formatMin, getWisselMinuut } from '../utils/speeltijd';
+import { formatMin } from '../utils/speeltijd';
+import { getKeepers, speelKwart } from '../utils/wissels';
 
 export function WedstrijdSamenvatting() {
   const [sections, setSections] = useState({
@@ -82,38 +83,18 @@ export function WedstrijdSamenvatting() {
       const spelersMetMinuten: Record<string, number> = {};
       const spelersPositiesInKwart: Record<number, Set<string>> = {};
       
-      Object.entries(kwart.opstelling).forEach(([pos, sid]) => {
-        if (sid && stats[Number(sid)]) {
-          const wissel = kwart.wissels?.find(w => w.positie === pos);
-          const min = wissel && wissel.wisselSpelerId ? getWisselMinuut(kwart) : kwart.minuten;
-          stats[Number(sid)].minuten += min;
-          spelersMetMinuten[sid] = (spelersMetMinuten[sid] || 0) + min;
-          
-          // Track positie per kwart
-          if (!spelersPositiesInKwart[Number(sid)]) {
-            spelersPositiesInKwart[Number(sid)] = new Set();
-          }
-          spelersPositiesInKwart[Number(sid)].add(pos);
-          
-          if (pos === 'Keeper') stats[Number(sid)].keeperBeurten += 1;
-        }
+      speelKwart(kwart).periodes.forEach(({ spelerId, positie, van, tot }) => {
+        const id = Number(spelerId);
+        if (!stats[id]) return;
+        stats[id].minuten += tot - van;
+        spelersMetMinuten[spelerId] = (spelersMetMinuten[spelerId] || 0) + tot - van;
+        if (!spelersPositiesInKwart[id]) spelersPositiesInKwart[id] = new Set();
+        spelersPositiesInKwart[id].add(positie);
       });
-      
-      kwart.wissels?.forEach(w => {
-        if (w.wisselSpelerId && stats[Number(w.wisselSpelerId)]) {
-          stats[Number(w.wisselSpelerId)].minuten += getWisselMinuut(kwart);
-          spelersMetMinuten[w.wisselSpelerId] = (spelersMetMinuten[w.wisselSpelerId] || 0) + getWisselMinuut(kwart);
-          
-          // Track positie van wissels
-          if (!spelersPositiesInKwart[Number(w.wisselSpelerId)]) {
-            spelersPositiesInKwart[Number(w.wisselSpelerId)] = new Set();
-          }
-          spelersPositiesInKwart[Number(w.wisselSpelerId)].add(w.positie);
-          
-          if (w.positie === 'Keeper') stats[Number(w.wisselSpelerId)].keeperBeurten += 1;
-        }
+      getKeepers(kwart).forEach(spelerId => {
+        if (stats[Number(spelerId)]) stats[Number(spelerId)].keeperBeurten += 1;
       });
-      
+
       spelers.forEach(s => {
         const gespeeld = spelersMetMinuten[s.id.toString()] || 0;
         const wissel = kwart.minuten - gespeeld;

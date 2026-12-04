@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { ArrowLeft, Clock, Plus, Trash2, X, ChevronDown, ChevronUp, FileText } from 'lucide-react';
+import { ArrowLeft, X, ChevronDown, ChevronUp, FileText } from 'lucide-react';
 import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, KWART_OBSERVATIES, formaties } from '../types';
 import ScoreTracking from '../components/ScoreTracking';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
 import { WedstrijdHeader } from '../components/WedstrijdHeader';
 import { WedstrijdSamenvatting } from '../components/WedstrijdSamenvatting';
-import VoetbalVeld from '../components/VoetbalVeld';
-import { getFormatieNaam } from '../utils/formatters';
-import { getFormatiesVoorVeld, getKwartFormatie, getVeldType } from '../utils/formaties';
+import KwartVeld from '../components/KwartVeld';
+import { getKwartFormatie } from '../utils/formaties';
+import { isAfgelopen } from '../utils/klok';
+import { getKeepers, speelKwart } from '../utils/wissels';
 import { formatMin, getWisselMinuut } from '../utils/speeltijd';
 import { kanVasteKeeperInDoel, plaatsSpeler } from '../utils/keeper';
 import { berekenWedstrijdStats, berekenTotaalKeeperBeurten } from '../utils/calculations';
@@ -29,9 +30,8 @@ interface Props {
   onUpdateKwartOpstelling: (kwartIndex: number, opstelling: Record<string, string>) => void;
   onUpdateSpeeltijd: (minuten: number) => void;
   onUpdateKwartFormatie: (kwartIndex: number, formatie: FormatieId) => void;
-  onVoegWisselToe: (kwartIndex: number) => void;
+  onPasWedstrijdAan: (wijzig: (w: Wedstrijd) => Wedstrijd) => void;
   onUpdateWissel: (kwartIndex: number, wisselIndex: number, veld: 'positie' | 'wisselSpelerId', waarde: string) => void;
-  onVerwijderWissel: (kwartIndex: number, wisselIndex: number) => void;
   onVoegDoelpuntToe: (kwartIndex: number, doelpunt: Omit<Doelpunt, 'id'>) => void;
   onVerwijderDoelpunt: (kwartIndex: number, doelpuntId: number) => void;
   onUpdateWedstrijdNotities: (notities: string) => void;
@@ -58,9 +58,8 @@ export default function WedstrijdOpstelling({
   onUpdateKwartOpstelling,
   onUpdateSpeeltijd,
   onUpdateKwartFormatie,
-  onVoegWisselToe,
   onUpdateWissel,
-  onVerwijderWissel,
+  onPasWedstrijdAan,
   onVoegDoelpuntToe,
   onVerwijderDoelpunt,
   onUpdateWedstrijdNotities,
@@ -70,12 +69,14 @@ export default function WedstrijdOpstelling({
   onSluiten
 }: Props) {
   
-  const [actiefKwart, setActiefKwart] = useState(0);
+  const [actiefKwart, setActiefKwart] = useState(() =>
+    // Open het kwart dat bezig is, zodat je langs de lijn meteen verder kunt
+    Math.max(wedstrijd.kwarten.map(k => !!k.klok).lastIndexOf(true), 0)
+  );
   // Geldt voor alle kwarten: wat je openklapt, blijft open als je van kwart wisselt
   const [doelpuntenOpen, setDoelpuntenOpen] = useState(false);
   const [evaluatieOpen, setEvaluatieOpen] = useState(false);
   const [regelchecksOpen, setRegelchecksOpen] = useState(false);
-  const [wisselsOpen, setWisselsOpen] = useState(false);
   const [selectieModal, setSelectieModal] = useState<{ open: boolean; kwartIndex: number; positie: string }>({ open: false, kwartIndex: 0, positie: '' });
   
   // 🛡️ DEFENSIVE: Log callbacks at mount
@@ -112,14 +113,8 @@ export default function WedstrijdOpstelling({
     spelers.forEach(s => { keeperTeller[s.id] = 0; });
     
     wedstrijd.kwarten.forEach(kwart => {
-      const keeperId = kwart.opstelling['Keeper'];
-      if (keeperId) {
-        keeperTeller[Number(keeperId)] += 1;
-      }
-      kwart.wissels?.forEach(w => {
-        if (w.positie === 'Keeper' && w.wisselSpelerId) {
-          keeperTeller[Number(w.wisselSpelerId)] += 1;
-        }
+      getKeepers(kwart).forEach(keeperId => {
+        keeperTeller[Number(keeperId)] = (keeperTeller[Number(keeperId)] || 0) + 1;
       });
     });
     
@@ -254,29 +249,15 @@ export default function WedstrijdOpstelling({
     
     const beschikbareSpelers = spelers.filter(s => !afwezigeSpelerIds.includes(s.id));
     
-    const speeltInKwart = (spelerIdStr: string, kwartObj: typeof kwart) => {
-      const inBasis = Object.values(kwartObj.opstelling).includes(spelerIdStr);
-      const inWissel = kwartObj.wissels?.some(w => 
-        w.wisselSpelerId === spelerIdStr || 
-        (w.positie && kwartObj.opstelling[w.positie] === spelerIdStr)
-      );
-      return inBasis || inWissel;
-    };
-    
-    const speeltAlsVeldspeler = (spelerIdStr: string, kwartObj: typeof kwart) => {
-      const isKeeperInBasis = kwartObj.opstelling['Keeper'] === spelerIdStr;
-      const wordtKeeperViaWissel = kwartObj.wissels?.some(w => 
-        w.positie === 'Keeper' && w.wisselSpelerId === spelerIdStr
-      );
-      const speelt = speeltInKwart(spelerIdStr, kwartObj);
-      const isKeeper = isKeeperInBasis || wordtKeeperViaWissel;
-      return speelt && !isKeeper;
-    };
-    
-    const keeperId = kwart.opstelling['Keeper'];
-    const wisselNaarKeeper = kwart.wissels?.find(w => w.positie === 'Keeper');
-    const keeperIds = [keeperId, wisselNaarKeeper?.wisselSpelerId].filter(Boolean);
-    
+    const speeltInKwart = (spelerIdStr: string, kwartObj: typeof kwart) =>
+      speelKwart(kwartObj).periodes.some(p => p.spelerId === spelerIdStr);
+
+    const speeltAlsVeldspeler = (spelerIdStr: string, kwartObj: typeof kwart) =>
+      speeltInKwart(spelerIdStr, kwartObj) && !getKeepers(kwartObj).includes(spelerIdStr);
+
+    const keeperIds = getKeepers(kwart);
+    const invallers = new Set(speelKwart(kwart).periodes.filter(p => p.isInvaller).map(p => p.spelerId));
+
     keeperIds.forEach(kId => {
       if (!kId || afwezigeSpelerIds.includes(Number(kId))) return;
       // Een vaste keeper hoeft niet af te wisselen met een veldpositie
@@ -306,10 +287,8 @@ export default function WedstrijdOpstelling({
     }
     
     beschikbareSpelers.forEach(speler => {
-      const basisDitKwart = Object.values(kwart.opstelling).includes(speler.id.toString());
-      const valtInDitKwart = kwart.wissels?.some(w => w.wisselSpelerId === speler.id.toString());
       
-      if (valtInDitKwart && !basisDitKwart && kwartIndex < wedstrijd.kwarten.length - 1) {
+      if (invallers.has(speler.id.toString()) && kwartIndex < wedstrijd.kwarten.length - 1) {
         const volgendKwart = wedstrijd.kwarten[kwartIndex + 1];
         const speeltVolgendKwart = speeltInKwart(speler.id.toString(), volgendKwart);
         
@@ -492,9 +471,6 @@ export default function WedstrijdOpstelling({
     onUpdateWedstrijdType,
     onToggleAfwezig,
     onUpdateOpstelling,
-    onVoegWisselToe,
-    onUpdateWissel,
-    onVerwijderWissel,
     onVoegDoelpuntToe,
     onVerwijderDoelpunt,
     onUpdateWedstrijdNotities,
@@ -527,7 +503,9 @@ export default function WedstrijdOpstelling({
             const aantalWaarschuwingen = checkKwartRegels(i).length;
             const posities = formaties[getKwartFormatie(wedstrijd, kwart)];
             const ingevuld = posities.filter(positie => kwart.opstelling[positie]).length;
+            const isBezig = !!kwart.klok && !isAfgelopen(wedstrijd, i, Date.now());
             const tekens = [
+              isBezig && '⏱️',
               ingevuld < posities.length && `${ingevuld}/${posities.length}`,
               aantalWaarschuwingen > 0 && `⚠️ ${aantalWaarschuwingen}`
             ].filter(Boolean).join(' · ');
@@ -553,219 +531,19 @@ export default function WedstrijdOpstelling({
 
         {wedstrijd.kwarten.map((kwart, kwartIndex) => {
           if (kwartIndex !== actiefKwart) return null;
-          const kwartFormatie = getKwartFormatie(wedstrijd, kwart);
-          const bank = spelers.filter(speler =>
-            !wedstrijd.afwezigeSpelers?.includes(speler.id) &&
-            !Object.values(kwart.opstelling).includes(speler.id.toString())
-          );
-          
           return (
             <div key={kwartIndex} className="border-2 border-green-400 rounded-lg overflow-hidden bg-green-50">
-              {/* HEADER */}
-              <div className="bg-green-100 border-b-2 border-green-400 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-bold flex items-center gap-2 text-sm sm:text-base text-green-900">
-                  <Clock className="w-4 h-4 sm:w-5 sm:h-5" />Kwart {kwart.nummer} ({formatMin(kwart.minuten)} min)
-                </h3>
-                <select
-                  value={kwartFormatie}
-                  onChange={(e) => onUpdateKwartFormatie(kwartIndex, e.target.value as FormatieId)}
-                  aria-label={`Formatie kwart ${kwart.nummer}`}
-                  className="px-2 py-1 bg-white border-2 border-green-400 text-green-900 rounded-lg text-sm font-semibold cursor-pointer"
-                >
-                  {getFormatiesVoorVeld(getVeldType(kwartFormatie)).map(f => (
-                    <option key={f} value={f}>{getFormatieNaam(f)}</option>
-                  ))}
-                </select>
-              </div>
-              
-              {/* CONTENT */}
-              <div className="p-2 sm:p-4 space-y-3 sm:space-y-4 bg-white">
-              
-              {/* 🎮 VOETBALVELD - Visuele opstelling */}
-              <VoetbalVeld
-                formatie={kwartFormatie}
-                opstelling={kwart.opstelling}
+              <KwartVeld
+                key={kwartIndex}
+                wedstrijd={wedstrijd}
+                kwartIndex={kwartIndex}
                 spelers={spelers}
-                isEditable={true}
-                onSelectSpeler={(positie) => openSelectieModal(kwartIndex, positie)}
+                onPasWedstrijdAan={onPasWedstrijdAan}
+                onUpdateKwartFormatie={onUpdateKwartFormatie}
+                onKiesUitLijst={(positie) => openSelectieModal(kwartIndex, positie)}
               />
 
-              {/* BANK */}
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-semibold text-gray-700">🪑 Bank ({bank.length}):</span>
-                {bank.length === 0 && <span className="text-gray-500">niemand</span>}
-                {bank.map(speler => {
-                  const valtIn = kwart.wissels?.some(w => w.wisselSpelerId === speler.id.toString());
-                  return (
-                    <span
-                      key={speler.id}
-                      className={`px-2 py-1 rounded-full font-medium ${valtIn ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-700'}`}
-                    >
-                      {speler.naam}{valtIn ? ' (valt in)' : ''}
-                    </span>
-                  );
-                })}
-              </div>
-              
-              <div className="border-2 border-orange-300 rounded-lg overflow-hidden">
-                <button
-                  onClick={() => setWisselsOpen(!wisselsOpen)}
-                  className="w-full px-4 py-2 flex items-center justify-between hover:bg-orange-100 transition-colors bg-orange-50 font-semibold text-sm border-b-2 border-orange-300"
-                >
-                  <div className="flex items-center gap-2">
-                    <Plus className="w-4 h-4" />
-                    Wissels Kwart {kwart.nummer}
-                  </div>
-                  {wisselsOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                </button>
-                
-                {wisselsOpen && (
-                  <div className="p-3 bg-orange-50 space-y-3 border-t-2 border-orange-300">
-                    <button 
-                      onClick={() => onVoegWisselToe(kwartIndex)} 
-                      className="w-full px-3 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 text-sm font-medium flex items-center justify-center gap-1"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Wissel toevoegen
-                    </button>
-                {kwart.wissels && kwart.wissels.length > 0 ? (
-                      <div className="space-y-3">
-                    {kwart.wissels.map((wissel, wisselIndex) => {
-                      const keepersDezeWedstrijd = new Set<string>();
-                      wedstrijd.kwarten.forEach((k, ki) => {
-                        if (ki > kwartIndex) return;
-                        const keeperId = k.opstelling['Keeper'];
-                        if (keeperId) keepersDezeWedstrijd.add(keeperId);
-                        k.wissels?.forEach(w => {
-                          if (w.positie === 'Keeper' && w.wisselSpelerId) {
-                            keepersDezeWedstrijd.add(w.wisselSpelerId);
-                          }
-                        });
-                      });
-                      
-                      const reedsGewisseldePosities = kwart.wissels
-                        .filter((w, i) => i !== wisselIndex && w.positie)
-                        .map(w => w.positie);
-                      
-                      const berekenMinutenTotNu = () => {
-                        const minuten: Record<string, number> = {};
-                        wedstrijd.kwarten.forEach((k, ki) => {
-                          if (ki > kwartIndex) return;
-                          
-                          Object.entries(k.opstelling).forEach(([pos, sid]) => {
-                            if (!sid) return;
-                            const kwartWissel = k.wissels?.find(w => w.positie === pos);
-                            const min = kwartWissel && kwartWissel.wisselSpelerId ? getWisselMinuut(k) : k.minuten;
-                            minuten[sid] = (minuten[sid] || 0) + min;
-                          });
-                          
-                          k.wissels?.forEach(w => {
-                            if (w.wisselSpelerId) {
-                              minuten[w.wisselSpelerId] = (minuten[w.wisselSpelerId] || 0) + getWisselMinuut(k);
-                            }
-                          });
-                        });
-                        return minuten;
-                      };
-                      
-                      const minutenTotNu = berekenMinutenTotNu();
-                      
-                      const spelersInVeld = Object.entries(kwart.opstelling)
-                        .filter(([_, sid]) => sid)
-                        .filter(([pos, _]) => !reedsGewisseldePosities.includes(pos))
-                        .map(([pos, sid]) => ({
-                          spelerId: sid,
-                          positie: pos,
-                          naam: spelers.find(s => s.id.toString() === sid)?.naam || 'Onbekend',
-                          isKeeperGeweest: keepersDezeWedstrijd.has(sid),
-                          minutenGespeeld: minutenTotNu[sid] || 0
-                        }))
-                        .sort((a, b) => {
-                          if (a.isKeeperGeweest !== b.isKeeperGeweest) return a.isKeeperGeweest ? 1 : -1;
-                          return a.minutenGespeeld - b.minutenGespeeld;
-                        });
-                      
-                      const geselecteerdeSpeler = wissel.positie ? spelersInVeld.find(s => s.positie === wissel.positie) : null;
-                      
-                      const afwezigeSpelerIds = wedstrijd.afwezigeSpelers || [];
-                      const beschikbareWisselSpelers = spelers
-                        .filter(s => 
-                          !Object.values(kwart.opstelling).includes(s.id.toString()) &&
-                          !kwart.wissels.some((w, i) => i !== wisselIndex && w.wisselSpelerId === s.id.toString()) &&
-                          !afwezigeSpelerIds.includes(s.id)
-                        )
-                        .map(s => ({ ...s, minutenGespeeld: minutenTotNu[s.id.toString()] || 0 }))
-                        .sort((a, b) => a.minutenGespeeld - b.minutenGespeeld);
-                      
-                      return (
-                        <div key={wissel.id} className="bg-white rounded p-3 border-2 border-orange-200">
-                          <div className="flex gap-2 items-start">
-                            <div className="flex-1 grid grid-cols-2 gap-3">
-                              <div>
-                                <label className="text-xs font-bold text-gray-700 block mb-1">🔴 Speler UIT (na {formatMin(getWisselMinuut(kwart))} min)</label>
-                                <select 
-                                  value={wissel.positie} 
-                                  onChange={(e) => onUpdateWissel(kwartIndex, wisselIndex, 'positie', e.target.value)} 
-                                  className="w-full px-2 py-2 border-2 border-red-300 rounded-lg text-sm font-medium bg-red-50"
-                                >
-                                  <option value="">-- Kies speler --</option>
-                                  {spelersInVeld.map(s => (
-                                    <option key={s.spelerId} value={s.positie}>
-                                      {s.naam} ({formatMin(s.minutenGespeeld)} min • {s.positie}){s.isKeeperGeweest ? ' 🧤' : ''}
-                                    </option>
-                                  ))}
-                                </select>
-                                {geselecteerdeSpeler && (
-                                  <div className="text-xs mt-1 space-y-0.5">
-                                    <p className="text-gray-600 font-medium">⏱️ {formatMin(geselecteerdeSpeler.minutenGespeeld)} min gespeeld</p>
-                                    {geselecteerdeSpeler.isKeeperGeweest && (
-                                      <p className="text-blue-600 font-medium">🧤 Was/is keeper deze wedstrijd</p>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                              
-                              <div>
-                                <label className="text-xs font-bold text-gray-700 block mb-1">🟢 Speler IN (na {formatMin(getWisselMinuut(kwart))} min)</label>
-                                <select 
-                                  value={wissel.wisselSpelerId} 
-                                  onChange={(e) => onUpdateWissel(kwartIndex, wisselIndex, 'wisselSpelerId', e.target.value)} 
-                                  className="w-full px-2 py-2 border-2 border-green-300 rounded-lg text-sm font-medium bg-green-50" 
-                                  disabled={!wissel.positie}
-                                >
-                                  <option value="">-- Kies speler --</option>
-                                  {beschikbareWisselSpelers.map(s => (
-                                    <option key={s.id} value={s.id}>
-                                      {s.naam} ({formatMin(s.minutenGespeeld)} min)
-                                    </option>
-                                  ))}
-                                </select>
-                                {!wissel.positie && <p className="text-xs text-orange-600 mt-1">⚠️ Kies eerst uit-speler</p>}
-                                {wissel.positie && beschikbareWisselSpelers.length === 0 && (
-                                  <p className="text-xs text-orange-600 mt-1">⚠️ Geen spelers beschikbaar</p>
-                                )}
-                              </div>
-                            </div>
-                            
-                            <button 
-                              onClick={() => onVerwijderWissel(kwartIndex, wisselIndex)} 
-                              className="text-red-500 hover:text-red-700 p-2 hover:bg-red-50 rounded transition-colors mt-5"
-                              title="Verwijder wissel"
-                            >
-                              <Trash2 className="w-5 h-5" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                      <p className="text-sm text-gray-500 text-center py-2">Geen wissels</p>
-                    )}
-                    </div>
-                  )}
-                </div>
-              
+              <div className="px-2 pb-2 sm:px-4 sm:pb-4 space-y-3 sm:space-y-4 bg-white">
               <div className="border-2 border-blue-300 rounded-lg overflow-hidden">
                 <button
                   onClick={() => setDoelpuntenOpen(!doelpuntenOpen)}

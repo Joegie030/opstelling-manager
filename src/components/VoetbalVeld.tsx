@@ -11,18 +11,90 @@ interface VoetbalVeldProps {
   spelers: Speler[];
   onSelectSpeler?: (positie: string) => void;
   isEditable?: boolean;
+  gekozenPositie?: string;
 }
+
+// Buiten VoetbalVeld: anders wordt elke speler bij elke tik van de klok opnieuw gemaakt en kan een tik verloren gaan
+const PlayerSlot = ({ 
+  positie, 
+  top, 
+  left, 
+  rol, 
+  spelerId,
+  spelerNaam,
+  isGekozen,
+  isEditable,
+  onSelectSpeler
+}: any) => {
+  const displayNaam = spelerNaam ? spelerNaam.split(' ')[0] : '+';
+  const isKeeper = positie === 'Keeper';
+  
+  return (
+    <div
+      className="absolute transform -translate-x-1/2 -translate-y-1/2"
+      style={{ top, left }}
+    >
+      {/* Alleen tonen als geselecteerd */}
+      {spelerId ? (
+        <>
+          <div
+            className={`
+              rounded-full flex flex-col items-center justify-center cursor-pointer
+              transition-all duration-200 relative border-2 font-bold
+              w-12 h-12 sm:w-16 sm:h-16 text-xs sm:text-sm
+              ${isKeeper
+                ? 'bg-yellow-300 border-yellow-500 text-gray-900 hover:shadow-lg hover:scale-110'
+                : 'bg-green-200 border-green-600 text-gray-800 hover:shadow-lg hover:scale-110'
+              }
+              ${isGekozen ? 'ring-4 ring-blue-600 scale-110' : ''}
+              ${isEditable ? 'cursor-pointer hover:ring-2 ring-offset-1 ring-gray-400' : 'cursor-default'}
+            `}
+            onClick={() => isEditable && onSelectSpeler?.(positie)}
+            title={`${rol}: ${spelerNaam}`}
+          >
+            <span className="text-center line-clamp-2 leading-tight px-0.5">
+              {displayNaam}
+            </span>
+          </div>
+          {/* Labels alleen op desktop */}
+          <p className="hidden sm:block text-xs text-gray-600 text-center mt-0.5 sm:mt-1 whitespace-nowrap font-medium">{rol}</p>
+        </>
+      ) : (
+        /* Leeg positie - alleen + tonen als klikbaar */
+        <>
+          <div
+            className={`
+              rounded-full flex flex-col items-center justify-center cursor-pointer
+              transition-all duration-200 relative border-2 font-bold
+              w-12 h-12 sm:w-16 sm:h-16 text-xs sm:text-sm
+              bg-transparent border-gray-300 text-gray-400
+              ${isGekozen ? 'ring-4 ring-blue-600 scale-110' : ''}
+              ${isEditable ? 'hover:border-gray-400 hover:text-gray-600 hover:bg-gray-50' : 'cursor-default'}
+            `}
+            onClick={() => isEditable && onSelectSpeler?.(positie)}
+            title={`${rol}: Selecteer speler`}
+          >
+            <span className="text-center leading-tight">+</span>
+          </div>
+          {/* Labels alleen op desktop */}
+          <p className="hidden sm:block text-xs text-gray-600 text-center mt-0.5 sm:mt-1 whitespace-nowrap font-medium">{rol}</p>
+        </>
+      )}
+    </div>
+  );
+};
 
 export default function VoetbalVeld({
   formatie,
   opstelling,
   spelers,
   onSelectSpeler,
-  isEditable = false
+  isEditable = false,
+  gekozenPositie
 }: VoetbalVeldProps) {
   
   const getSpelerNaam = (spelerId: string): string => {
-    if (!spelerId) return '---';
+    if (!spelerId) return '';
     const speler = spelers.find(s => s.id.toString() === spelerId);
     return speler?.naam || 'Onbekend';
   };
@@ -38,7 +110,7 @@ export default function VoetbalVeld({
       { positie: 'Keeper', top: '82%', left: '50%', rol: 'Keeper' },
     ];
     return positions.map(pos => (
-      <PlayerSlot key={pos.positie} {...pos} spelerId={opstelling[pos.positie]} isEditable={isEditable} onSelectSpeler={onSelectSpeler} />
+      <PlayerSlot key={pos.positie} {...pos} spelerId={opstelling[pos.positie]} spelerNaam={getSpelerNaam(opstelling[pos.positie])} isGekozen={pos.positie === gekozenPositie} isEditable={isEditable} onSelectSpeler={onSelectSpeler} />
     ));
   };
 
@@ -53,7 +125,7 @@ export default function VoetbalVeld({
       { positie: 'Keeper', top: '82%', left: '50%', rol: 'Keeper' },
     ];
     return positions.map(pos => (
-      <PlayerSlot key={pos.positie} {...pos} spelerId={opstelling[pos.positie]} isEditable={isEditable} onSelectSpeler={onSelectSpeler} />
+      <PlayerSlot key={pos.positie} {...pos} spelerId={opstelling[pos.positie]} spelerNaam={getSpelerNaam(opstelling[pos.positie])} isGekozen={pos.positie === gekozenPositie} isEditable={isEditable} onSelectSpeler={onSelectSpeler} />
     ));
   };
 
@@ -70,7 +142,7 @@ export default function VoetbalVeld({
       { positie: 'Keeper', top: '82%', left: '50%', rol: 'Keeper' },
     ];
     return positions.map(pos => (
-      <PlayerSlot key={pos.positie} {...pos} spelerId={opstelling[pos.positie]} isEditable={isEditable} onSelectSpeler={onSelectSpeler} />
+      <PlayerSlot key={pos.positie} {...pos} spelerId={opstelling[pos.positie]} spelerNaam={getSpelerNaam(opstelling[pos.positie])} isGekozen={pos.positie === gekozenPositie} isEditable={isEditable} onSelectSpeler={onSelectSpeler} />
     ));
   };
 
@@ -87,74 +159,8 @@ export default function VoetbalVeld({
       { positie: 'Keeper', top: '82%', left: '50%', rol: 'Keeper' },
     ];
     return positions.map(pos => (
-      <PlayerSlot key={pos.positie} {...pos} spelerId={opstelling[pos.positie]} isEditable={isEditable} onSelectSpeler={onSelectSpeler} />
+      <PlayerSlot key={pos.positie} {...pos} spelerId={opstelling[pos.positie]} spelerNaam={getSpelerNaam(opstelling[pos.positie])} isGekozen={pos.positie === gekozenPositie} isEditable={isEditable} onSelectSpeler={onSelectSpeler} />
     ));
-  };
-
-  const PlayerSlot = ({ 
-    positie, 
-    top, 
-    left, 
-    rol, 
-    spelerId, 
-    isEditable,
-    onSelectSpeler
-  }: any) => {
-    const spelerNaam = spelerId ? getSpelerNaam(spelerId) : '';
-    const displayNaam = spelerNaam ? spelerNaam.split(' ')[0] : '+';
-    const isKeeper = positie === 'Keeper';
-    
-    return (
-      <div
-        className="absolute transform -translate-x-1/2 -translate-y-1/2"
-        style={{ top, left }}
-      >
-        {/* Alleen tonen als geselecteerd */}
-        {spelerId ? (
-          <>
-            <div
-              className={`
-                rounded-full flex flex-col items-center justify-center cursor-pointer
-                transition-all duration-200 relative border-2 font-bold
-                w-12 h-12 sm:w-16 sm:h-16 text-xs sm:text-sm
-                ${isKeeper
-                  ? 'bg-yellow-300 border-yellow-500 text-gray-900 hover:shadow-lg hover:scale-110'
-                  : 'bg-green-200 border-green-600 text-gray-800 hover:shadow-lg hover:scale-110'
-                }
-                ${isEditable ? 'cursor-pointer hover:ring-2 ring-offset-1 ring-gray-400' : 'cursor-default'}
-              `}
-              onClick={() => isEditable && onSelectSpeler?.(positie)}
-              title={`${rol}: ${spelerNaam}`}
-            >
-              <span className="text-center line-clamp-2 leading-tight px-0.5">
-                {displayNaam}
-              </span>
-            </div>
-            {/* Labels alleen op desktop */}
-            <p className="hidden sm:block text-xs text-gray-600 text-center mt-0.5 sm:mt-1 whitespace-nowrap font-medium">{rol}</p>
-          </>
-        ) : (
-          /* Leeg positie - alleen + tonen als klikbaar */
-          <>
-            <div
-              className={`
-                rounded-full flex flex-col items-center justify-center cursor-pointer
-                transition-all duration-200 relative border-2 font-bold
-                w-12 h-12 sm:w-16 sm:h-16 text-xs sm:text-sm
-                bg-transparent border-gray-300 text-gray-400
-                ${isEditable ? 'hover:border-gray-400 hover:text-gray-600 hover:bg-gray-50' : 'cursor-default'}
-              `}
-              onClick={() => isEditable && onSelectSpeler?.(positie)}
-              title={`${rol}: Selecteer speler`}
-            >
-              <span className="text-center leading-tight">+</span>
-            </div>
-            {/* Labels alleen op desktop */}
-            <p className="hidden sm:block text-xs text-gray-600 text-center mt-0.5 sm:mt-1 whitespace-nowrap font-medium">{rol}</p>
-          </>
-        )}
-      </div>
-    );
   };
 
   return (
