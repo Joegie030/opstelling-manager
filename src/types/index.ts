@@ -26,6 +26,7 @@ export interface Doelpunt {
 export interface Klok {
   gestartOp: number | null;  // Tijdstip (ms) van de laatste start; null bij pauze
   verstrekenMs: number;      // Speeltijd van vóór de laatste start
+  beeindigd?: boolean;       // De coach heeft het kwart afgesloten
 }
 
 export interface Kwart {

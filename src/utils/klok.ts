@@ -1,28 +1,30 @@
-import { Klok, Kwart, Wedstrijd } from '../types';
+import { Kwart, Wedstrijd } from '../types';
 
 const MINUUT = 60_000;
-// Loopt de klok zo lang door na het einde, dan is hij vergeten
-const UITLOOP_MINUTEN = 10;
 
-/** Minuten op de klok; kan verder lopen dan de speeltijd. */
-export function getKlokMinuten(klok: Klok | undefined, nu: number): number {
+/** Minuten op de klok. De klok stopt vanzelf als de speeltijd om is. */
+export function getKlokMinuten({ klok, minuten }: Kwart, nu: number): number {
   if (!klok) return 0;
   const lopend = klok.gestartOp === null ? 0 : Math.max(nu - klok.gestartOp, 0);
-  return (klok.verstrekenMs + lopend) / MINUUT;
+  return Math.min((klok.verstrekenMs + lopend) / MINUUT, minuten);
 }
 
-/** Een kwart is voorbij als een later kwart is gestart, of als de klok is blijven lopen. */
-export function isAfgelopen(wedstrijd: Wedstrijd, kwartIndex: number, nu: number): boolean {
-  const kwart = wedstrijd.kwarten[kwartIndex];
-  return (
-    wedstrijd.kwarten.some((k, i) => i > kwartIndex && k.klok) ||
-    getKlokMinuten(kwart.klok, nu) > kwart.minuten + UITLOOP_MINUTEN
-  );
+export function isTijdOm(kwart: Kwart, nu: number): boolean {
+  return !!kwart.klok && getKlokMinuten(kwart, nu) >= kwart.minuten;
+}
+
+export function isLaterKwartGestart(wedstrijd: Wedstrijd, kwartIndex: number): boolean {
+  return wedstrijd.kwarten.some((k, i) => i > kwartIndex && k.klok);
+}
+
+/** Een kwart is voorbij als de coach het heeft afgesloten of een later kwart is gestart. */
+export function isAfgelopen(wedstrijd: Wedstrijd, kwartIndex: number): boolean {
+  return !!wedstrijd.kwarten[kwartIndex].klok?.beeindigd || isLaterKwartGestart(wedstrijd, kwartIndex);
 }
 
 const pauzeer = (kwart: Kwart, nu: number): Kwart =>
   kwart.klok && kwart.klok.gestartOp !== null
-    ? { ...kwart, klok: { gestartOp: null, verstrekenMs: getKlokMinuten(kwart.klok, nu) * MINUUT } }
+    ? { ...kwart, klok: { gestartOp: null, verstrekenMs: getKlokMinuten(kwart, nu) * MINUUT } }
     : kwart;
 
 const wijzigKwart = (wedstrijd: Wedstrijd, kwartIndex: number, wijzig: (k: Kwart) => Kwart): Wedstrijd => ({
@@ -36,7 +38,7 @@ export function startKlok(wedstrijd: Wedstrijd, kwartIndex: number, nu: number):
     ...wedstrijd,
     kwarten: wedstrijd.kwarten.map((k, i) =>
       i === kwartIndex
-        ? { ...k, klok: { gestartOp: nu, verstrekenMs: getKlokMinuten(k.klok, nu) * MINUUT } }
+        ? { ...k, klok: { gestartOp: nu, verstrekenMs: getKlokMinuten(k, nu) * MINUUT } }
         : pauzeer(k, nu)
     )
   };
@@ -49,9 +51,24 @@ export function pauzeerKlok(wedstrijd: Wedstrijd, kwartIndex: number, nu: number
 export function verzetKlok(wedstrijd: Wedstrijd, kwartIndex: number, minuten: number, nu: number): Wedstrijd {
   return wijzigKwart(wedstrijd, kwartIndex, k => {
     if (!k.klok) return k;
-    const verstrekenMs = Math.max((getKlokMinuten(k.klok, nu) + minuten) * MINUUT, 0);
+    const verstrekenMs = Math.max((getKlokMinuten(k, nu) + minuten) * MINUUT, 0);
     return { ...k, klok: { gestartOp: k.klok.gestartOp === null ? null : nu, verstrekenMs } };
   });
+}
+
+/** Sluit het kwart af. De speeltijd telt altijd als het hele kwart. */
+export function beeindigKwart(wedstrijd: Wedstrijd, kwartIndex: number, nu: number): Wedstrijd {
+  return wijzigKwart(wedstrijd, kwartIndex, k => {
+    const { klok } = pauzeer(k, nu);
+    return klok ? { ...k, klok: { ...klok, beeindigd: true } } : k;
+  });
+}
+
+/** Open een afgesloten kwart weer, met de klok op pauze. */
+export function heropenKwart(wedstrijd: Wedstrijd, kwartIndex: number): Wedstrijd {
+  return wijzigKwart(wedstrijd, kwartIndex, k =>
+    k.klok ? { ...k, klok: { gestartOp: null, verstrekenMs: k.klok.verstrekenMs } } : k
+  );
 }
 
 export function wisKlok(wedstrijd: Wedstrijd, kwartIndex: number): Wedstrijd {

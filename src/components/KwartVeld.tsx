@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, Trash2 } from 'lucide-react';
+import { Flag, Pause, Play, Trash2 } from 'lucide-react';
 import { FormatieId, Kwart, Speler, Wedstrijd } from '../types';
 import VoetbalVeld from './VoetbalVeld';
 import { getFormatieNaam } from '../utils/formatters';
 import { getFormatiesVoorVeld, getKwartFormatie, getVeldType } from '../utils/formaties';
-import { formatKlok, getKlokMinuten, isAfgelopen, pauzeerKlok, startKlok, verzetKlok, wisKlok } from '../utils/klok';
+import {
+  beeindigKwart,
+  formatKlok,
+  getKlokMinuten,
+  heropenKwart,
+  isAfgelopen,
+  isLaterKwartGestart,
+  isTijdOm,
+  pauzeerKlok,
+  startKlok,
+  verzetKlok,
+  wisKlok
+} from '../utils/klok';
 import { formatMin, getWisselMinuut } from '../utils/speeltijd';
 import {
   getGespeeldeMinuten,
@@ -21,6 +33,7 @@ interface Props {
   onPasWedstrijdAan: (wijzig: (w: Wedstrijd) => Wedstrijd) => void;
   onUpdateKwartFormatie: (kwartIndex: number, formatie: FormatieId) => void;
   onKiesUitLijst: (positie: string) => void;
+  onNaarVolgendKwart: () => void;
 }
 
 type Keuze = { soort: 'veld'; positie: string } | { soort: 'bank'; spelerId: string };
@@ -44,7 +57,8 @@ export default function KwartVeld({
   spelers,
   onPasWedstrijdAan,
   onUpdateKwartFormatie,
-  onKiesUitLijst
+  onKiesUitLijst,
+  onNaarVolgendKwart
 }: Props) {
   const kwart = wedstrijd.kwarten[kwartIndex];
   const [keuze, setKeuze] = useState<Keuze | null>(null);
@@ -55,9 +69,11 @@ export default function KwartVeld({
 
   const nu = Date.now();
   const gestart = !!kwart.klok;
-  const loopt = !!kwart.klok && kwart.klok.gestartOp !== null;
-  const afgelopen = isAfgelopen(wedstrijd, kwartIndex, nu);
-  const klokMinuten = getKlokMinuten(kwart.klok, nu);
+  const afgelopen = isAfgelopen(wedstrijd, kwartIndex);
+  const tijdOm = isTijdOm(kwart, nu);
+  const loopt = !!kwart.klok && kwart.klok.gestartOp !== null && !tijdOm;
+  const klokMinuten = getKlokMinuten(kwart, nu);
+  const isLaatste = kwartIndex === wedstrijd.kwarten.length - 1;
   const toontBegin = !gestart || bekijkBegin;
 
   const klokTikt = loopt && !afgelopen;
@@ -101,7 +117,7 @@ export default function KwartVeld({
   };
 
   const wisselMinuut = () =>
-    afgelopen ? getWisselMinuut(kwart) : Math.min(Math.floor(getKlokMinuten(kwart.klok, Date.now())), kwart.minuten);
+    afgelopen ? getWisselMinuut(kwart) : Math.floor(getKlokMinuten(kwart, Date.now()));
 
   const zetNeer = (positie: string, spelerId: string) => {
     const eruitId = veld[positie];
@@ -156,6 +172,15 @@ export default function KwartVeld({
     bovenkant.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
 
+  const beeindig = () => {
+    setKeuze(null);
+    setActie(null);
+    setBekijkBegin(false);
+    onPasWedstrijdAan(w => beeindigKwart(w, kwartIndex, Date.now()));
+    if (isLaatste) window.scrollTo({ top: 0, behavior: 'smooth' });
+    else onNaarVolgendKwart();
+  };
+
   const verwijderWissel = (id: number) =>
     doe({ ...kwart, wissels: kwart.wissels.filter(w => w.id !== id) }, 'Wissel weggehaald');
 
@@ -198,17 +223,17 @@ export default function KwartVeld({
   return (
     <div ref={bovenkant} className="scroll-mt-20 sm:scroll-mt-32">
       {/* KLOK */}
-      <div className="bg-green-100 border-b-2 border-green-400 px-3 sm:px-4 py-2 min-h-[3.5rem] flex items-center justify-between gap-2">
+      <div className="bg-green-100 border-b-2 border-green-400 px-3 sm:px-4 py-2 min-h-[3.5rem] flex flex-wrap items-center justify-between gap-2">
         {gestart && !afgelopen ? (
           <div className="flex items-baseline gap-1 text-green-900 whitespace-nowrap">
             <span
               role="timer"
               aria-label="Klok"
-              className={`text-2xl font-bold tabular-nums ${klokMinuten >= kwart.minuten ? 'text-red-700' : ''}`}
+              className={`text-2xl font-bold tabular-nums ${tijdOm ? 'text-red-700' : ''}`}
             >
               {formatKlok(klokMinuten)}
             </span>
-            <span className="text-xs sm:text-sm">/ {formatMin(kwart.minuten)}</span>
+            <span className="text-xs sm:text-sm">{tijdOm ? 'Tijd is om' : `/ ${formatMin(kwart.minuten)}`}</span>
           </div>
         ) : (
           <h3 className="font-bold text-sm sm:text-base text-green-900">
@@ -220,12 +245,7 @@ export default function KwartVeld({
           <div className="flex items-center gap-1.5">
             {gestart && (
               <>
-                {!loopt && !heeftWisselsMetMinuut && (
-                  <button onClick={() => onPasWedstrijdAan(w => wisKlok(w, kwartIndex))} className={kleineKnop}>
-                    Wis klok
-                  </button>
-                )}
-                {[-1, 1].map(stap => (
+                {(tijdOm ? [-1] : [-1, 1]).map(stap => (
                   <button
                     key={stap}
                     onClick={() => onPasWedstrijdAan(w => verzetKlok(w, kwartIndex, stap, Date.now()))}
@@ -237,7 +257,9 @@ export default function KwartVeld({
                 ))}
               </>
             )}
-            {loopt ? (
+            {tijdOm ? (
+              <EindeKnop kwartNummer={kwart.nummer} isLaatste={isLaatste} onClick={beeindig} />
+            ) : loopt ? (
               <button
                 onClick={() => onPasWedstrijdAan(w => pauzeerKlok(w, kwartIndex, Date.now()))}
                 className={`${knop} bg-white border border-green-600 text-green-800`}
@@ -250,6 +272,22 @@ export default function KwartVeld({
               </button>
             )}
           </div>
+        )}
+
+        {gestart && !afgelopen && !loopt && !tijdOm && (
+          <div className="w-full flex items-center justify-end gap-1.5">
+            {!heeftWisselsMetMinuut && (
+              <button onClick={() => onPasWedstrijdAan(w => wisKlok(w, kwartIndex))} className={kleineKnop}>
+                Wis klok
+              </button>
+            )}
+            <EindeKnop kwartNummer={kwart.nummer} isLaatste={isLaatste} onClick={beeindig} />
+          </div>
+        )}
+        {gestart && afgelopen && !isLaterKwartGestart(wedstrijd, kwartIndex) && (
+          <button onClick={() => onPasWedstrijdAan(w => heropenKwart(w, kwartIndex))} className={kleineKnop}>
+            Weer openen
+          </button>
         )}
       </div>
 
@@ -401,6 +439,14 @@ const pakStand = ({ opstelling, wissels }: Stand): Stand => ({ opstelling, wisse
 function minuutKeuzes(minutenPerKwart: number, huidig: number): number[] {
   const heel = Array.from({ length: Math.floor(minutenPerKwart) + 1 }, (_, i) => i);
   return heel.includes(huidig) ? heel : [...heel, huidig].sort((a, b) => a - b);
+}
+
+function EindeKnop({ kwartNummer, isLaatste, onClick }: { kwartNummer: number; isLaatste: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className={`${knop} bg-red-600 text-white hover:bg-red-700`}>
+      <Flag className="w-4 h-4" />{isLaatste ? 'Einde wedstrijd' : `Einde kwart ${kwartNummer}`}
+    </button>
+  );
 }
 
 function VerwijderKnop({ onClick }: { onClick: () => void }) {

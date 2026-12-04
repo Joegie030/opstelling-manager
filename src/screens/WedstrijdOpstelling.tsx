@@ -69,10 +69,12 @@ export default function WedstrijdOpstelling({
   onSluiten
 }: Props) {
   
-  const [actiefKwart, setActiefKwart] = useState(() =>
-    // Open het kwart dat bezig is, zodat je langs de lijn meteen verder kunt
-    Math.max(wedstrijd.kwarten.map(k => !!k.klok).lastIndexOf(true), 0)
-  );
+  const [actiefKwart, setActiefKwart] = useState(() => {
+    // Open het kwart dat bezig is of hierna komt, zodat je langs de lijn meteen verder kunt
+    const laatste = wedstrijd.kwarten.map(k => !!k.klok).lastIndexOf(true);
+    const volgende = wedstrijd.kwarten[laatste]?.klok?.beeindigd ? laatste + 1 : laatste;
+    return Math.min(Math.max(volgende, 0), wedstrijd.kwarten.length - 1);
+  });
   // Geldt voor alle kwarten: wat je openklapt, blijft open als je van kwart wisselt
   const [doelpuntenOpen, setDoelpuntenOpen] = useState(false);
   const [evaluatieOpen, setEvaluatieOpen] = useState(false);
@@ -503,7 +505,7 @@ export default function WedstrijdOpstelling({
             const aantalWaarschuwingen = checkKwartRegels(i).length;
             const posities = formaties[getKwartFormatie(wedstrijd, kwart)];
             const ingevuld = posities.filter(positie => kwart.opstelling[positie]).length;
-            const isBezig = !!kwart.klok && !isAfgelopen(wedstrijd, i, Date.now());
+            const isBezig = !!kwart.klok && !isAfgelopen(wedstrijd, i);
             const tekens = [
               isBezig && '⏱️',
               ingevuld < posities.length && `${ingevuld}/${posities.length}`,
@@ -541,6 +543,7 @@ export default function WedstrijdOpstelling({
                 onPasWedstrijdAan={onPasWedstrijdAan}
                 onUpdateKwartFormatie={onUpdateKwartFormatie}
                 onKiesUitLijst={(positie) => openSelectieModal(kwartIndex, positie)}
+                onNaarVolgendKwart={() => setActiefKwart(kwartIndex + 1)}
               />
 
               <div className="px-2 pb-2 sm:px-4 sm:pb-4 space-y-3 sm:space-y-4 bg-white">
