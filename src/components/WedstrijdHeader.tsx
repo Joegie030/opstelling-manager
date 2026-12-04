@@ -3,8 +3,7 @@ import { ALLE_THEMAS } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import { getUitslag } from '../utils/uitslag';
 import SpeeltijdInvoer from './SpeeltijdInvoer';
-import { formatDag, getFormatieNaam } from '../utils/formatters';
-import { formatMin } from '../utils/speeltijd';
+import { formatDag } from '../utils/formatters';
 import { useState } from 'react';
 
 interface WedstrijdHeaderProps {
@@ -56,41 +55,40 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
   const samenvatting = [
     formatDag(wedstrijd.datum),
     wedstrijd.tijd,
-    getFormatieNaam(wedstrijd.formatie),
-    wedstrijd.kwarten.length > 0 && `${wedstrijd.kwarten.length} × ${formatMin(wedstrijd.kwarten[0].minuten)} min`,
     afwezigeVasteSpelers.length > 0 && `${afwezigeVasteSpelers.length} afwezig`
   ].filter(Boolean).join(' · ');
 
   return (
     <div className="space-y-3">
-      <button
-        onClick={onSluiten}
-        className="-ml-2 px-2 py-2 flex items-center gap-2 text-blue-700 font-semibold rounded-lg hover:bg-blue-50 transition-colors"
-      >
-        <ArrowLeft className="w-5 h-5" />
-        Alle wedstrijden
-      </button>
-
     <div className="w-full border-2 border-green-400 rounded-lg overflow-hidden bg-green-50">
       {/* HEADER: altijd zichtbaar, klik om de gegevens te tonen */}
-      <button
-        onClick={() => setInfoOpen(!infoOpen)}
-        aria-expanded={infoOpen}
-        className="w-full bg-green-100 hover:bg-green-200 transition-colors p-4 flex items-center justify-between gap-3 text-left"
-      >
-        <div className="min-w-0">
-          <h2 className="font-bold text-lg sm:text-2xl text-green-900 break-words">
+      <div className="bg-green-100 flex items-stretch">
+        <button
+          onClick={onSluiten}
+          className="px-3 flex items-center gap-2 text-blue-700 font-semibold border-r border-green-300 hover:bg-green-200 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          <span className="sr-only sm:not-sr-only">Alle wedstrijden</span>
+        </button>
+        <button
+          onClick={() => setInfoOpen(!infoOpen)}
+          aria-expanded={infoOpen}
+          className="flex-1 min-w-0 px-3 py-1.5 sm:py-3 text-left hover:bg-green-200 transition-colors"
+        >
+          <h2 className="font-bold text-base sm:text-2xl leading-snug text-green-900 break-words">
             {thuisploeg}{' '}
-            <span className={uitslag ? 'px-2 py-0.5 bg-green-700 text-white rounded whitespace-nowrap' : ''}>{uitslag?.tekst ?? '–'}</span>
+            <span className={uitslag ? 'px-1.5 bg-green-700 text-white rounded whitespace-nowrap' : ''}>{uitslag?.tekst ?? '–'}</span>
             {' '}{uitploeg}
           </h2>
-          <p className="text-xs sm:text-sm text-green-800 mt-1">{samenvatting}</p>
-        </div>
-        <span className="flex items-center gap-1 text-sm font-semibold text-green-800 flex-shrink-0">
-          {infoOpen ? 'Klaar' : 'Wijzig'}
-          {infoOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-        </span>
-      </button>
+          <span className="flex items-center justify-between gap-2 text-xs sm:text-sm text-green-800">
+            <span>{samenvatting}</span>
+            <span className="flex items-center gap-0.5 font-semibold">
+              {infoOpen ? 'Klaar' : 'Wijzig'}
+              {infoOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </span>
+          </span>
+        </button>
+      </div>
 
       {/* CONTENT */}
       {infoOpen && (

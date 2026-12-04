@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, X, ChevronDown, ChevronUp, FileText } from 'lucide-react';
 import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, KWART_OBSERVATIES, formaties } from '../types';
-import ScoreTracking from '../components/ScoreTracking';
+import Doelpunten from '../components/Doelpunten';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
 import { WedstrijdHeader } from '../components/WedstrijdHeader';
 import { WedstrijdSamenvatting } from '../components/WedstrijdSamenvatting';
@@ -76,7 +76,6 @@ export default function WedstrijdOpstelling({
     return Math.min(Math.max(volgende, 0), wedstrijd.kwarten.length - 1);
   });
   // Geldt voor alle kwarten: wat je openklapt, blijft open als je van kwart wisselt
-  const [doelpuntenOpen, setDoelpuntenOpen] = useState(false);
   const [evaluatieOpen, setEvaluatieOpen] = useState(false);
   const [regelchecksOpen, setRegelchecksOpen] = useState(false);
   const [selectieModal, setSelectieModal] = useState<{ open: boolean; kwartIndex: number; positie: string }>({ open: false, kwartIndex: 0, positie: '' });
@@ -485,7 +484,7 @@ export default function WedstrijdOpstelling({
 
   return (
     <WedstrijdProvider value={contextValue}>
-      <div className="space-y-4 sm:space-y-6">
+      <div className="space-y-2 sm:space-y-6">
         <WedstrijdHeader 
           afwezigeInOpstelling={afwezigeInOpstelling}
           verwijderAfwezigeUitOpstelling={verwijderAfwezigeUitOpstelling}
@@ -517,7 +516,7 @@ export default function WedstrijdOpstelling({
                 key={i}
                 onClick={() => setActiefKwart(i)}
                 aria-pressed={i === actiefKwart}
-                className={`flex-1 min-w-0 px-1 py-2 rounded-lg border-2 font-bold text-sm sm:text-base transition-colors ${
+                className={`flex-1 min-w-0 px-1 py-1 sm:py-2 rounded-lg border-2 font-bold text-sm sm:text-base transition-colors ${
                   i === actiefKwart
                     ? 'bg-green-600 border-green-600 text-white'
                     : 'bg-white border-green-300 text-green-900 hover:bg-green-50'
@@ -545,48 +544,17 @@ export default function WedstrijdOpstelling({
                 onUpdateKwartFormatie={onUpdateKwartFormatie}
                 onKiesUitLijst={(positie) => openSelectieModal(kwartIndex, positie)}
                 onNaarVolgendKwart={() => setActiefKwart(kwartIndex + 1)}
-              />
+              >
+                <Doelpunten
+                  kwartIndex={kwartIndex}
+                  wedstrijd={wedstrijd}
+                  spelers={spelers}
+                  onVoegDoelpuntToe={handleVoegDoelpuntToe}
+                  onVerwijderDoelpunt={handleVerwijderDoelpunt}
+                />
+              </KwartVeld>
 
               <div className="px-2 pb-2 sm:px-4 sm:pb-4 space-y-3 sm:space-y-4 bg-white">
-              <div className="border-2 border-blue-300 rounded-lg overflow-hidden">
-                <button
-                  onClick={() => setDoelpuntenOpen(!doelpuntenOpen)}
-                  className="w-full px-4 py-2 flex items-center justify-between hover:bg-blue-100 transition-colors bg-blue-50 font-semibold text-sm border-b-2 border-blue-300"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">⚽</span>
-                    <span>
-                      Doelpunten Kwart {kwart.nummer}
-                    </span>
-                    {kwart.doelpunten && kwart.doelpunten.length > 0 && (
-                      <span className="px-2 py-0.5 bg-blue-500 text-white rounded-full text-xs font-bold">
-                        {kwart.doelpunten.length}
-                      </span>
-                    )}
-                  </div>
-                  {doelpuntenOpen ? (
-                    <ChevronUp className="w-5 h-5 text-gray-600" />
-                  ) : (
-                    <ChevronDown className="w-5 h-5 text-gray-600" />
-                  )}
-                </button>
-                
-                {doelpuntenOpen && (
-                  <div className="p-3 bg-blue-50 border-t-2 border-blue-300">
-                    <ScoreTracking
-                      kwartIndex={kwartIndex}
-                      wedstrijd={wedstrijd}
-                      spelers={spelers}
-                      thuisUit={wedstrijd.thuisUit || 'thuis'}
-                      teamNaam={teamNaam}
-                      tegenstander={wedstrijd.tegenstander || 'Tegenstander'}
-                      onVoegDoelpuntToe={handleVoegDoelpuntToe}
-                      onVerwijderDoelpunt={handleVerwijderDoelpunt}
-                    />
-                  </div>
-                )}
-              </div>
-              
               <div className="bg-purple-50 border-2 border-purple-300 rounded-lg overflow-hidden">
                 <button
                   onClick={() => setEvaluatieOpen(!evaluatieOpen)}

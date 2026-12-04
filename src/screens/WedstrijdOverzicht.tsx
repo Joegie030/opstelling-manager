@@ -2,6 +2,7 @@ import { Plus, Trash2, Eye, Copy, X } from 'lucide-react';
 import { useState } from 'react';
 import { Wedstrijd } from '../types';
 import { formatDag, getFormatieNaam, getTypeNaam } from '../utils/formatters';
+import { getVeldType, normaliseerFormatie } from '../utils/formaties';
 import { getUitslag, isGespeeld } from '../utils/uitslag';
 import { GeplandeWedstrijd, isGewijzigdInAgenda, koppelAgenda } from '../utils/agenda';
 import { AgendaStatus } from '../hooks/useAgenda';
@@ -129,9 +130,9 @@ export default function WedstrijdOverzicht({
           </span>
         </div>
 
-        {/* Rij 3: Formatie (klein) */}
+        {/* Rij 3: Formatie; na de wedstrijd alleen het speelveld, want de formatie kan per kwart verschillen */}
         <div className="text-xs text-gray-600 mb-2">
-          {getFormatieNaam(wedstrijd.formatie)}
+          {isKomend ? getFormatieNaam(wedstrijd.formatie) : getVeldType(normaliseerFormatie(wedstrijd.formatie))}
         </div>
 
         {/* Datum of tijd is anders dan in de agenda */}

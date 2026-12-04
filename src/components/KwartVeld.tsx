@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Flag, Pause, Play, Trash2 } from 'lucide-react';
 import { FormatieId, Kwart, Speler, Wedstrijd } from '../types';
 import VoetbalVeld from './VoetbalVeld';
@@ -34,6 +34,8 @@ interface Props {
   onUpdateKwartFormatie: (kwartIndex: number, formatie: FormatieId) => void;
   onKiesUitLijst: (positie: string) => void;
   onNaarVolgendKwart: () => void;
+  /** Komt direct onder de bank. */
+  children?: ReactNode;
 }
 
 type Keuze = { soort: 'veld'; positie: string } | { soort: 'bank'; spelerId: string };
@@ -58,7 +60,8 @@ export default function KwartVeld({
   onPasWedstrijdAan,
   onUpdateKwartFormatie,
   onKiesUitLijst,
-  onNaarVolgendKwart
+  onNaarVolgendKwart,
+  children
 }: Props) {
   const kwart = wedstrijd.kwarten[kwartIndex];
   const [keuze, setKeuze] = useState<Keuze | null>(null);
@@ -344,6 +347,8 @@ export default function KwartVeld({
             );
           })}
         </div>
+
+        {children}
 
         {/* WISSELS */}
         {gedaan.length + gepland.length + onvolledig.length > 0 && (
