@@ -2,6 +2,7 @@ import { Plus, Trash2, Eye, Copy, X } from 'lucide-react';
 import { useState } from 'react';
 import { Wedstrijd } from '../types';
 import { getFormatieNaam, getTypeNaam } from '../utils/formatters';
+import { getUitslag, isGespeeld } from '../utils/uitslag';
 
 interface WedstrijdOverzichtProps {
   wedstrijden: Wedstrijd[];
@@ -36,11 +37,11 @@ export default function WedstrijdOverzicht({
   });
 
   const komendWedstrijden = gefilterdWedstrijden
-    .filter(w => new Date(w.datum) >= new Date())
+    .filter(w => !isGespeeld(w))
     .sort((a, b) => new Date(a.datum).getTime() - new Date(b.datum).getTime());
 
   const gespeeldeWedstrijden = gefilterdWedstrijden
-    .filter(w => new Date(w.datum) < new Date())
+    .filter(w => isGespeeld(w))
     .sort((a, b) => new Date(b.datum).getTime() - new Date(a.datum).getTime());
 
   const openVerwijderModal = (wedstrijd: Wedstrijd) => {
@@ -62,6 +63,20 @@ export default function WedstrijdOverzicht({
     const isThuis = wedstrijd.thuisUit !== 'uit';
     const badge = isThuis ? '🏠' : '✈️';
     const badgeBg = isThuis ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700';
+    const uitslag = getUitslag(wedstrijd);
+    const uitslagKleur =
+      !uitslag || uitslag.eigen === uitslag.tegen
+        ? 'bg-gray-600'
+        : uitslag.eigen > uitslag.tegen
+        ? 'bg-green-600'
+        : 'bg-red-600';
+
+    const eigenTeam = <span className="font-bold text-blue-600 text-xs sm:text-sm truncate">{teamNaam}</span>;
+    const tegenstander = (
+      <span className="font-bold text-gray-700 text-xs sm:text-sm truncate">
+        {wedstrijd.tegenstander || '(Tegenstander)'}
+      </span>
+    );
     const cardBg = isKomend ? 'bg-blue-50 border-blue-300' : 'bg-gray-50 border-gray-300';
 
     return (
@@ -74,14 +89,18 @@ export default function WedstrijdOverzicht({
           </span>
         </div>
 
-        {/* Rij 2: Wie tegen wie - Type */}
+        {/* Rij 2: Wie tegen wie (thuisploeg voorop) met uitslag - Type */}
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <div className="flex items-center gap-1 flex-wrap flex-1 min-w-0">
-            <span className="font-bold text-blue-600 text-xs sm:text-sm truncate">{teamNaam}</span>
-            <span className="text-gray-400 text-xs font-medium">vs</span>
-            <span className="font-bold text-gray-700 text-xs sm:text-sm truncate">
-              {wedstrijd.tegenstander || '(Tegenstander)'}
-            </span>
+            {isThuis ? eigenTeam : tegenstander}
+            {uitslag ? (
+              <span className={`px-2 py-0.5 rounded text-white text-sm font-bold whitespace-nowrap ${uitslagKleur}`}>
+                {uitslag.tekst}
+              </span>
+            ) : (
+              <span className="text-gray-400 text-xs font-medium">vs</span>
+            )}
+            {isThuis ? tegenstander : eigenTeam}
           </div>
           <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 whitespace-nowrap flex-shrink-0">
             {getTypeNaam(wedstrijd.type)}
