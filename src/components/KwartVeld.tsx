@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Flag, Pause, Play, Trash2 } from 'lucide-react';
+import { Flag, Pause, Play, Trash2, X } from 'lucide-react';
 import { FormatieId, Kwart, Speler, Wedstrijd } from '../types';
 import VoetbalVeld from './VoetbalVeld';
 import { getFormatieNaam } from '../utils/formatters';
@@ -52,6 +52,9 @@ const knop = 'px-3 py-2 rounded-lg font-semibold text-sm whitespace-nowrap flex 
 const kleineKnop =
   'px-2 py-2 rounded-lg font-semibold text-xs bg-white border border-gray-300 text-blue-700 hover:bg-blue-50 whitespace-nowrap';
 
+// Zo lang blijft een melding met "Ongedaan" staan
+const MELDING_MS = 10_000;
+
 /** Klok, veld, bank en wissels van één kwart. Geef een `key` per kwart mee, zodat een keuze niet meeverhuist. */
 export default function KwartVeld({
   wedstrijd,
@@ -85,6 +88,12 @@ export default function KwartVeld({
     const timer = setInterval(() => tikKlok(n => n + 1), 1000);
     return () => clearInterval(timer);
   }, [klokTikt]);
+
+  useEffect(() => {
+    if (!actie) return;
+    const timer = setTimeout(() => setActie(null), MELDING_MS);
+    return () => clearTimeout(timer);
+  }, [actie]);
 
   const { veld: veldNu, gedaan, gepland } = speelKwart(kwart);
   const veld = toontBegin ? kwart.opstelling : veldNu;
@@ -201,27 +210,26 @@ export default function KwartVeld({
   const voorWie = (eruitId: string, positie: string) =>
     eruitId ? ` voor ${naam(eruitId)}` : ` op ${positie.toLowerCase()}`;
 
-  const uitleg = keuze
-    ? keuze.soort === 'bank'
+  const uitleg =
+    keuze?.soort === 'bank'
       ? 'Tik in het veld wie eruit gaat'
-      : veld[keuze.positie]
+      : keuze && veld[keuze.positie]
       ? 'Tik met wie je wilt ruilen'
-      : 'Tik wie op deze plek komt'
-    : toontBegin
-    ? gestart
-      ? 'Je past de beginopstelling aan'
-      : 'Tik twee spelers aan om ze te ruilen'
-    : afgelopen
-    ? 'Wissel vergeten? Tik de twee spelers aan'
-    : 'Wisselen: tik twee spelers aan';
+      : 'Tik wie op deze plek komt';
   const gekozenId = !keuze ? '' : keuze.soort === 'bank' ? keuze.spelerId : veld[keuze.positie];
-  const balkKleur = keuze
-    ? 'bg-blue-600 text-white'
-    : laatste
-    ? 'bg-green-100 text-green-900'
-    : gestart && bekijkBegin
-    ? 'bg-amber-100 text-amber-900'
-    : 'bg-gray-50 text-gray-600';
+
+  const formatieKeuze = (
+    <select
+      value={formatie}
+      onChange={e => { setKeuze(null); onUpdateKwartFormatie(kwartIndex, e.target.value as FormatieId); }}
+      aria-label={`Formatie kwart ${kwart.nummer}`}
+      className="min-w-0 px-2 py-2 bg-white border border-green-400 text-green-900 text-sm rounded-lg font-semibold cursor-pointer"
+    >
+      {getFormatiesVoorVeld(getVeldType(formatie)).map(f => (
+        <option key={f} value={f}>{getFormatieNaam(f)}</option>
+      ))}
+    </select>
+  );
 
   return (
     <div ref={bovenkant} className="scroll-mt-20 sm:scroll-mt-32">
@@ -238,9 +246,11 @@ export default function KwartVeld({
             </span>
             <span className="text-xs sm:text-sm">{tijdOm ? 'Tijd is om' : `/ ${formatMin(kwart.minuten)}`}</span>
           </div>
+        ) : !gestart ? (
+          formatieKeuze
         ) : (
           <h3 className="font-bold text-sm sm:text-base text-green-900">
-            Kwart {kwart.nummer} ({formatMin(kwart.minuten)} min){gestart ? ' · afgelopen' : ''}
+            Kwart {kwart.nummer} ({formatMin(kwart.minuten)} min) · afgelopen
           </h3>
         )}
 
@@ -271,7 +281,13 @@ export default function KwartVeld({
               </button>
             ) : (
               <button onClick={start} className={`${knop} bg-green-600 text-white hover:bg-green-700`}>
-                <Play className="w-4 h-4" />{gestart ? 'Verder' : `Start kwart ${kwart.nummer}`}
+                <Play className="w-4 h-4" />
+                {gestart ? 'Verder' : (
+                  <span className="text-left -my-1">
+                    <span className="block leading-tight">Start kwart {kwart.nummer}</span>
+                    <span className="block text-xs leading-tight font-normal">{formatMin(kwart.minuten)} minuten</span>
+                  </span>
+                )}
               </button>
             )}
           </div>
@@ -295,26 +311,37 @@ export default function KwartVeld({
       </div>
 
       <div className="p-2 sm:p-4 space-y-2 sm:space-y-3 bg-white">
-        {/* Vaste hoogte, zodat het veld niet verspringt terwijl je tikt */}
-        <div className={`h-12 px-3 rounded-lg flex items-center justify-between gap-2 text-sm leading-tight ${balkKleur}`}>
-          <span role="status" className="min-w-0 line-clamp-2">
-            {gekozenId && <strong>{naam(gekozenId)} ({formatMin(gespeeld(gekozenId))} min) </strong>}
-            {!keuze && laatste ? <strong>✓ {laatste.tekst}</strong> : uitleg}
-          </span>
-          {toontBegin && keuze?.soort === 'veld' && (
-            <button onClick={() => { setKeuze(null); onKiesUitLijst(keuze.positie); }} className={kleineKnop}>
-              Lijst
-            </button>
-          )}
-          {!keuze && laatste && (
-            <span className="flex gap-1.5">
-              {laatste.halverwege && (
-                <button onClick={pasHalverwege} className={kleineKnop}>Pas halverwege</button>
-              )}
-              <button onClick={() => { pasKwartAan(laatste.voor); setActie(null); }} className={kleineKnop}>
-                Ongedaan
-              </button>
-            </span>
+        {/* Over de kop van de app: kost geen ruimte en het veld verspringt niet terwijl je tikt */}
+        <div role="status">
+          {(keuze || laatste) && (
+            <div
+              className={`fixed top-0 inset-x-0 z-50 min-h-[3.5rem] px-3 py-2 flex items-center justify-between gap-2 text-sm leading-tight shadow-lg ${
+                keuze ? 'bg-yellow-300 text-gray-900' : 'bg-green-100 text-green-900'
+              }`}
+            >
+              <span className="min-w-0 line-clamp-2">
+                {gekozenId && <strong>{naam(gekozenId)} ({formatMin(gespeeld(gekozenId))} min) </strong>}
+                {keuze ? uitleg : <strong>✓ {laatste?.tekst}</strong>}
+              </span>
+              <span className="flex items-center gap-1.5">
+                {toontBegin && keuze?.soort === 'veld' && (
+                  <button onClick={() => { setKeuze(null); onKiesUitLijst(keuze.positie); }} className={kleineKnop}>
+                    Lijst
+                  </button>
+                )}
+                {!keuze && laatste?.halverwege && (
+                  <button onClick={pasHalverwege} className={kleineKnop}>Pas halverwege</button>
+                )}
+                {!keuze && laatste && (
+                  <button onClick={() => { pasKwartAan(laatste.voor); setActie(null); }} className={kleineKnop}>
+                    Ongedaan
+                  </button>
+                )}
+                <button onClick={() => { setKeuze(null); setActie(null); }} aria-label="Sluit melding" className="p-2 rounded-lg">
+                  <X className="w-5 h-5" />
+                </button>
+              </span>
+            </div>
           )}
         </div>
 
@@ -405,8 +432,8 @@ export default function KwartVeld({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          {gestart ? (
+        {gestart && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <div role="group" aria-label="Welke opstelling" className="flex rounded-lg border border-green-400 overflow-hidden">
               {[true, false].map(begin => (
                 <button
@@ -419,20 +446,12 @@ export default function KwartVeld({
                 </button>
               ))}
             </div>
-          ) : (
-            <span className="text-gray-600">Formatie</span>
-          )}
-          <select
-            value={formatie}
-            onChange={e => { setKeuze(null); onUpdateKwartFormatie(kwartIndex, e.target.value as FormatieId); }}
-            aria-label={`Formatie kwart ${kwart.nummer}`}
-            className="px-2 py-1.5 bg-white border border-green-400 text-green-900 rounded-lg font-semibold cursor-pointer"
-          >
-            {getFormatiesVoorVeld(getVeldType(formatie)).map(f => (
-              <option key={f} value={f}>{getFormatieNaam(f)}</option>
-            ))}
-          </select>
-        </div>
+            {formatieKeuze}
+            {bekijkBegin && (
+              <p className="w-full px-3 py-2 rounded-lg bg-amber-100 text-amber-900">Je past de beginopstelling aan</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
