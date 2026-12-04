@@ -1,6 +1,6 @@
 import { Speler, Wedstrijd, Doelpunt, ALLE_THEMAS } from '../types';
 import { Bus, Home } from 'lucide-react';
-import { telObservaties } from '../utils/observaties';
+import { telEvaluatie } from '../utils/observaties';
 import { getGespeeldePosities } from '../utils/wissels';
 import { berekenTeamPrestaties, berekenTopscorers, berekenSpeelminutenDetail } from '../utils/calculations';
 import { formatResultaat } from '../utils/formatters';
@@ -451,10 +451,7 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
   const positieSuccessRate = berekenPositieSuccessRate();
   const positieScoringRate = berekenPositieScoringRate();
   const themaSucces = berekenThemaSucces();
-  const evaluatieLijsten = [
-    { titel: '👍 Vaakst goed', punten: telObservaties(wedstrijden, 'goed'), kleur: 'text-green-700' },
-    { titel: '🔧 Vaakst kan beter', punten: telObservaties(wedstrijden, 'beter'), kleur: 'text-orange-700' }
-  ];
+  const evaluatie = telEvaluatie(wedstrijden);
   const doelpuntenPerKwart = berekenDoelpuntenPerKwart();
   const thuisUitTrend = berekenThuisUitTrend();
   const laatste5 = berekenLaatste5();
@@ -741,25 +738,28 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
           {/* ========== EVALUATIE KWARTEN ========== */}
           <div className="border-2 border-purple-400 rounded-lg p-4 bg-purple-50">
             <h3 className="text-lg font-bold mb-3">📋 Evaluatie van de kwarten</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {evaluatieLijsten.map(lijst => (
-                <div key={lijst.titel} className="bg-white rounded-lg p-3 border border-purple-200">
-                  <h4 className={`font-bold text-sm mb-2 ${lijst.kleur}`}>{lijst.titel}</h4>
-                  {lijst.punten.length === 0 ? (
-                    <p className="text-sm text-gray-600">Nog niets aangetikt</p>
-                  ) : (
-                    <ul className="space-y-1 text-sm">
-                      {lijst.punten.slice(0, 5).map(punt => (
-                        <li key={punt.id} className="flex justify-between gap-2">
-                          <span>{punt.label}</span>
-                          <span className={`font-bold ${lijst.kleur}`}>{punt.aantal}x</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
-            </div>
+            {evaluatie.length === 0 ? (
+              <p className="text-sm text-gray-600">Nog geen kwarten geëvalueerd</p>
+            ) : (
+              <table className="w-full text-sm bg-white rounded-lg border border-purple-200">
+                <thead>
+                  <tr className="border-b border-purple-200">
+                    <th className="text-left p-2">Punt</th>
+                    <th className="text-right p-2 text-green-700">👍 Goed</th>
+                    <th className="text-right p-2 text-orange-700">🔧 Kan beter</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {evaluatie.map(punt => (
+                    <tr key={punt.label}>
+                      <td className="p-2">{punt.label}</td>
+                      <td className="p-2 text-right font-bold text-green-700">{punt.goed}x</td>
+                      <td className="p-2 text-right font-bold text-orange-700">{punt.beter}x</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
 
           {/* ========== DOELPUNTEN PER KWART ========== */}

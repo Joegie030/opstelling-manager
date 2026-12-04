@@ -36,7 +36,7 @@ export interface Kwart {
   minuten: number;
   doelpunten?: Doelpunt[];
   themaBeoordelingen?: Record<string, 'goed' | 'beter' | null>;
-  observaties?: string[];  // Id's uit KWART_OBSERVATIES en GEVOEL_BIJ_KWART
+  observaties?: string[];  // Id's uit EVALUATIE_PUNTEN en GEVOEL_BIJ_KWART
   aantekeningen?: string;
   regelCheckWarnings?: string[];  // Validator feedback (keeper-wissel, dubbele bank, etc)
   klok?: Klok;  // Aanwezig zodra het kwart met de klok is gestart
@@ -113,24 +113,16 @@ export const GEVOEL_BIJ_KWART = [
   { id: 'zwaarkwart', label: 'Zwaar', emoji: '🙁' }
 ];
 
-// De id's staan in opgeslagen wedstrijden: labels mag je wijzigen, id's niet
-export const KWART_OBSERVATIES: { id: string; label: string; soort: 'goed' | 'beter' }[] = [
-  { id: 'goedeinzet', label: 'Goede inzet', soort: 'goed' },
-  { id: 'goedsamenspel', label: 'Goed samengespeeld', soort: 'goed' },
-  { id: 'goedvrijgelopen', label: 'Goed vrijgelopen', soort: 'goed' },
-  { id: 'goedopgebouwd', label: 'Goed opgebouwd van achteruit', soort: 'goed' },
-  { id: 'veelkansen', label: 'Veel kansen', soort: 'goed' },
-  { id: 'goedverdedigd', label: 'Goed verdedigd', soort: 'goed' },
-  { id: 'snelomgeschakeld', label: 'Snel omgeschakeld', soort: 'goed' },
-  { id: 'goedgecoacht', label: 'Goed gecoacht onderling', soort: 'goed' },
-  { id: 'inzetbeter', label: 'Inzet / concentratie', soort: 'beter' },
-  { id: 'teveelalleen', label: 'Te veel alleen gespeeld', soort: 'beter' },
-  { id: 'kluitje', label: 'Te veel op een kluitje', soort: 'beter' },
-  { id: 'balverliesachterin', label: 'Snel balverlies achterin', soort: 'beter' },
-  { id: 'weinigkansen', label: 'Weinig kansen', soort: 'beter' },
-  { id: 'teveelruimte', label: 'Te veel ruimte weggegeven', soort: 'beter' },
-  { id: 'traagomgeschakeld', label: 'Traag omgeschakeld', soort: 'beter' },
-  { id: 'testil', label: 'Te stil in het veld', soort: 'beter' }
+// Per punt het id voor 'goed' en voor 'kan beter'. Die id's staan in opgeslagen wedstrijden: labels mag je wijzigen, id's niet
+export const EVALUATIE_PUNTEN = [
+  { label: 'Inzet', goed: 'goedeinzet', beter: 'inzetbeter' },
+  { label: 'Samenspelen', goed: 'goedsamenspel', beter: 'teveelalleen' },
+  { label: 'Vrijlopen', goed: 'goedvrijgelopen', beter: 'kluitje' },
+  { label: 'Opbouwen', goed: 'goedopgebouwd', beter: 'balverliesachterin' },
+  { label: 'Kansen maken', goed: 'veelkansen', beter: 'weinigkansen' },
+  { label: 'Verdedigen', goed: 'goedverdedigd', beter: 'teveelruimte' },
+  { label: 'Omschakelen', goed: 'snelomgeschakeld', beter: 'traagomgeschakeld' },
+  { label: 'Elkaar coachen', goed: 'goedgecoacht', beter: 'testil' }
 ];
 
 // ============================================

@@ -1,17 +1,20 @@
-import { GEVOEL_BIJ_KWART, KWART_OBSERVATIES, Wedstrijd } from '../types';
+import { EVALUATIE_PUNTEN, GEVOEL_BIJ_KWART, Wedstrijd } from '../types';
 
-/** Zet een observatie aan of uit. Van "Hoe ging het?" kan er maar één aan staan. */
+// Binnen een groep kan er maar één aan staan
+const GROEPEN = [GEVOEL_BIJ_KWART.map(g => g.id), ...EVALUATIE_PUNTEN.map(p => [p.goed, p.beter])];
+
+/** Zet een observatie aan of uit; de andere keuzes uit dezelfde groep gaan uit. */
 export function wisselObservatie(huidige: string[], id: string): string[] {
-  if (huidige.includes(id)) return huidige.filter(o => o !== id);
-  const isGevoel = GEVOEL_BIJ_KWART.some(g => g.id === id);
-  return [...(isGevoel ? huidige.filter(o => !GEVOEL_BIJ_KWART.some(g => g.id === o)) : huidige), id];
+  const groep = GROEPEN.find(g => g.includes(id)) ?? [id];
+  const overige = huidige.filter(o => !groep.includes(o));
+  return huidige.includes(id) ? overige : [...overige, id];
 }
 
-/** In hoeveel kwarten elke observatie is aangetikt, vaakst eerst. */
-export function telObservaties(wedstrijden: Wedstrijd[], soort: 'goed' | 'beter') {
+/** Per beoordeeld punt in hoeveel kwarten het goed ging of beter kon; wat het vaakst beter kan staat bovenaan. */
+export function telEvaluatie(wedstrijden: Wedstrijd[]) {
   const kwarten = wedstrijden.flatMap(w => w.kwarten);
-  return KWART_OBSERVATIES.filter(o => o.soort === soort)
-    .map(o => ({ ...o, aantal: kwarten.filter(k => k.observaties?.includes(o.id)).length }))
-    .filter(o => o.aantal > 0)
-    .sort((a, b) => b.aantal - a.aantal);
+  const tel = (id: string) => kwarten.filter(k => k.observaties?.includes(id)).length;
+  return EVALUATIE_PUNTEN.map(p => ({ label: p.label, goed: tel(p.goed), beter: tel(p.beter) }))
+    .filter(p => p.goed + p.beter > 0)
+    .sort((a, b) => b.beter - a.beter || a.goed - b.goed);
 }

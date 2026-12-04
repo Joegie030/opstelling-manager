@@ -1,4 +1,4 @@
-import { GEVOEL_BIJ_KWART, Kwart, KWART_OBSERVATIES } from '../types';
+import { EVALUATIE_PUNTEN, GEVOEL_BIJ_KWART, Kwart } from '../types';
 import { wisselObservatie } from '../utils/observaties';
 
 interface Props {
@@ -7,10 +7,10 @@ interface Props {
   onUpdateAantekeningen: (aantekeningen: string) => void;
 }
 
-const GROEPEN = [
-  { soort: 'goed', titel: '👍 Ging goed', aan: 'border-green-600 bg-green-600 text-white' },
-  { soort: 'beter', titel: '🔧 Kan beter', aan: 'border-orange-600 bg-orange-600 text-white' }
-];
+const KEUZES = [
+  { soort: 'goed', tekst: '👍 Goed', aan: 'border-green-700 bg-green-700 text-white' },
+  { soort: 'beter', tekst: '🔧 Kan beter', aan: 'border-orange-700 bg-orange-700 text-white' }
+] as const;
 const UIT = 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50';
 
 export default function KwartObservaties({ kwart, onUpdateObservaties, onUpdateAantekeningen }: Props) {
@@ -38,23 +38,25 @@ export default function KwartObservaties({ kwart, onUpdateObservaties, onUpdateA
         </div>
       </div>
 
-      {GROEPEN.map(groep => (
-        <div key={groep.soort} role="group" aria-label={groep.titel}>
-          <p className="text-sm font-semibold text-gray-700 mb-2">{groep.titel}</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {KWART_OBSERVATIES.filter(o => o.soort === groep.soort).map(o => (
+      <div className="divide-y divide-gray-200">
+        {EVALUATIE_PUNTEN.map(punt => (
+          <div key={punt.label} role="group" aria-label={punt.label} className="py-1.5 flex items-center gap-2">
+            <span className="flex-1 min-w-0 text-sm font-medium text-gray-800">{punt.label}</span>
+            {KEUZES.map(keuze => (
               <button
-                key={o.id}
-                onClick={() => tik(o.id)}
-                aria-pressed={gekozen.includes(o.id)}
-                className={`px-2 py-2 rounded-lg border-2 text-xs sm:text-sm font-medium ${gekozen.includes(o.id) ? groep.aan : UIT}`}
+                key={keuze.soort}
+                onClick={() => tik(punt[keuze.soort])}
+                aria-pressed={gekozen.includes(punt[keuze.soort])}
+                className={`px-2 sm:px-3 py-2 rounded-lg border-2 text-xs sm:text-sm font-semibold whitespace-nowrap ${
+                  gekozen.includes(punt[keuze.soort]) ? keuze.aan : UIT
+                }`}
               >
-                {o.label}
+                {keuze.tekst}
               </button>
             ))}
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
 
       <label className="block text-sm font-semibold text-gray-700">
         Notitie

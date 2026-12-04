@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Bus, ChevronDown, ChevronUp, Home } from 'lucide-react';
-import { ALLE_THEMAS, GEVOEL_BIJ_KWART, KWART_OBSERVATIES } from '../types';
+import { ALLE_THEMAS, EVALUATIE_PUNTEN, GEVOEL_BIJ_KWART } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
+import WedstrijdTerugblik from './WedstrijdTerugblik';
 import { formatResultaat } from '../utils/formatters';
 import { formatMin } from '../utils/speeltijd';
 import { getKeepers, speelKwart } from '../utils/wissels';
@@ -9,6 +10,7 @@ import { getKeepers, speelKwart } from '../utils/wissels';
 export function WedstrijdSamenvatting() {
   const [sections, setSections] = useState({
     resultaat: true,
+    terugblik: true,
     thema: false,
     kwarten: false,
     doelpunten: false,
@@ -220,6 +222,16 @@ export function WedstrijdSamenvatting() {
           )}
         </div>
 
+        {/* ========== TERUGBLIK ========== */}
+        <div className="border-b-2 border-gray-200">
+          <SectionButton section="terugblik" label="Terugblik" icon="💡" />
+          {sections.terugblik && (
+            <div className="p-4 bg-gray-50">
+              <WedstrijdTerugblik wedstrijd={wedstrijd} />
+            </div>
+          )}
+        </div>
+
         {/* ========== THEMA'S ========== */}
         {wedstrijd.themas && wedstrijd.themas.length > 0 && (
           <div className="border-b-2 border-gray-200">
@@ -264,9 +276,9 @@ export function WedstrijdSamenvatting() {
           </div>
         )}
 
-        {/* ========== KWART VERLOOP ========== */}
+        {/* ========== PER KWART ========== */}
         <div className="border-b-2 border-gray-200">
-          <SectionButton section="kwarten" label="Kwart Verloop" icon="⏱️" />
+          <SectionButton section="kwarten" label="Per kwart" icon="⏱️" />
           {sections.kwarten && (
             <div className="p-4 space-y-3 bg-gray-50">
               {wedstrijd.kwarten.map((kwart, idx) => {
@@ -279,8 +291,15 @@ export function WedstrijdSamenvatting() {
                   return beoordeling !== null && beoordeling !== undefined;
                 }) || [];
                 
+                const makers = (kwart.doelpunten || [])
+                  .filter(d => d.type === 'eigen')
+                  .map(d => spelers.find(s => s.id === d.spelerId)?.naam ?? 'Onbekend');
+
                 const gevoel = GEVOEL_BIJ_KWART.find(g => kwart.observaties?.includes(g.id));
-                const observaties = KWART_OBSERVATIES.filter(o => kwart.observaties?.includes(o.id));
+                const observaties = (['goed', 'beter'] as const).flatMap(soort =>
+                  EVALUATIE_PUNTEN.filter(p => kwart.observaties?.includes(p[soort]))
+                    .map(p => ({ id: p[soort], label: p.label, soort }))
+                );
 
                 return (
                   <div key={idx} className="bg-white border-l-4 border-green-500 rounded p-3">
@@ -290,12 +309,17 @@ export function WedstrijdSamenvatting() {
                           Kwart {kwart.nummer}{gevoel && ` ${gevoel.emoji} ${gevoel.label}`}
                         </div>
                         <div className="text-xs text-gray-600 mt-1">
-                          {doelpuntenDitKwart > 0 && <span>⚽ {doelpuntenDitKwart} goal{doelpuntenDitKwart !== 1 ? 's' : ''} • </span>}
+                          {makers.length > 0 && <span>⚽ {makers.join(', ')} • </span>}
                           <span className="text-gray-500">{formatMin(kwart.minuten)} min</span>
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-lg">{doelpuntenDitKwart} - {tegenstanderDoelpuntenDitKwart}</div>
+                        <div className="font-bold text-lg">
+                          {/* Thuisploeg voorop, net als bij de uitslag */}
+                          {wedstrijd.thuisUit === 'uit'
+                            ? `${tegenstanderDoelpuntenDitKwart} - ${doelpuntenDitKwart}`
+                            : `${doelpuntenDitKwart} - ${tegenstanderDoelpuntenDitKwart}`}
+                        </div>
                       </div>
                     </div>
 
