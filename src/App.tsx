@@ -663,15 +663,6 @@ function App() {
             teamNaam={teamNaam}
             onUpdateClubNaam={setClubNaam}
             onUpdateTeamNaam={setTeamNaam}
-            onLaadTestdata={() => {
-              console.log('Testdata laden (nog niet implemented)');
-            }}
-            onWisAlles={() => {
-              if (confirm('Weet je zeker dat je alles wilt wissen?')) {
-                setSpelers([]);
-                wisWedstrijden();
-              }
-            }}
             teamId={selectedTeamId}
             onCreateTeam={handleCreateTeam}
             currentCoach={currentCoach}
@@ -706,8 +697,6 @@ function App() {
           teamNaam={teamNaam}
           onUpdateClubNaam={setClubNaam}
           onUpdateTeamNaam={setTeamNaam}
-          onExportData={() => {}}
-          onImportData={() => {}}
         />
       )}
 
