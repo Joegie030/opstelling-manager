@@ -1,4 +1,5 @@
 import { Speler, Wedstrijd, Doelpunt, ALLE_THEMAS } from '../types';
+import { Bus, Home } from 'lucide-react';
 import { getGespeeldePosities } from '../utils/wissels';
 import { berekenTeamPrestaties, berekenTopscorers, berekenSpeelminutenDetail } from '../utils/calculations';
 import { formatResultaat } from '../utils/formatters';
@@ -361,7 +362,7 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
       stats.push({
         datum: wed.datum,
         tegenstander: wed.tegenstander || 'Tegenstander',
-        thuisUit: wed.thuisUit === 'uit' ? '✈️ Uit' : '🏠 Thuis',
+        thuisUit: wed.thuisUit === 'uit' ? 'Uit' : 'Thuis',
         eigenDoelpunten,
         tegenstanderDoelpunten,
         resultaat
@@ -774,10 +775,10 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
 
           {/* ========== THUIS VS UIT ========== */}
           <div className="border-2 border-orange-400 rounded-lg p-4 bg-orange-50">
-            <h3 className="text-lg font-bold mb-3 flex items-center gap-2">🏠✈️ Thuis vs Uit</h3>
+            <h3 className="text-lg font-bold mb-3 flex items-center gap-2">Thuis vs Uit</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="bg-white rounded-lg p-3 border-2 border-green-300">
-                <h4 className="font-bold text-sm mb-2 text-green-700">🏠 Thuis ({thuisUitTrend.thuis.totaal})</h4>
+                <h4 className="font-bold text-sm mb-2 text-green-700"><Home className="w-4 h-4 inline -mt-0.5 mr-1" aria-hidden="true" />Thuis ({thuisUitTrend.thuis.totaal})</h4>
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between">
                     <span className="text-xs">Gewonnen:</span>
@@ -799,7 +800,7 @@ export default function Statistieken({ spelers, wedstrijden }: Props) {
               </div>
 
               <div className="bg-white rounded-lg p-3 border-2 border-orange-300">
-                <h4 className="font-bold text-sm mb-2 text-orange-700">✈️ Uit ({thuisUitTrend.uit.totaal})</h4>
+                <h4 className="font-bold text-sm mb-2 text-orange-700"><Bus className="w-4 h-4 inline -mt-0.5 mr-1" aria-hidden="true" />Uit ({thuisUitTrend.uit.totaal})</h4>
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between">
                     <span className="text-xs">Gewonnen:</span>

@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ChevronUp, ChevronRight, FileText, X } from 'lucide-react';
+import { ArrowLeft, Bus, ChevronDown, ChevronUp, ChevronRight, FileText, Home, X } from 'lucide-react';
 import { ALLE_THEMAS } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import { getUitslag } from '../utils/uitslag';
@@ -118,7 +118,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                 }`}
               >
-                🏠 Thuis
+                <Home className="w-4 h-4 inline -mt-0.5 mr-1" aria-hidden="true" />Thuis
               </button>
               <button
                 onClick={() => onUpdateThuisUit('uit')}
@@ -128,7 +128,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                 }`}
               >
-                ✈️ Uit
+                <Bus className="w-4 h-4 inline -mt-0.5 mr-1" aria-hidden="true" />Uit
               </button>
             </div>
             <select

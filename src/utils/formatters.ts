@@ -86,12 +86,17 @@ export function formatDatum(datum: string): string {
   }
 }
 
-/** Korte dag, bijv. "za 5 dec"; leeg bij een ongeldige datum. */
+/** Korte dag, bijv. "za 5 dec", met het jaar erbij als dat niet dit jaar is; leeg bij een ongeldige datum. */
 export function formatDag(datum: string): string {
   const dag = new Date(`${datum}T00:00`);
   return isNaN(dag.getTime())
     ? ''
-    : dag.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+    : dag.toLocaleDateString('nl-NL', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: dag.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
+      });
 }
 
 /**

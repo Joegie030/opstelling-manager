@@ -1,7 +1,7 @@
-import { Plus, Trash2, Eye, Copy, X } from 'lucide-react';
+import { Bus, Copy, Eye, Home, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Wedstrijd } from '../types';
-import { formatDag, getFormatieNaam, getTypeNaam } from '../utils/formatters';
+import { formatDag, getTypeNaam } from '../utils/formatters';
 import { getVeldType, normaliseerFormatie } from '../utils/formaties';
 import { getUitslag, isGespeeld } from '../utils/uitslag';
 import { GeplandeWedstrijd, isGewijzigdInAgenda, koppelAgenda } from '../utils/agenda';
@@ -81,7 +81,7 @@ export default function WedstrijdOverzicht({
 
   const WedstrijdCard = ({ wedstrijd, isKomend }: { wedstrijd: Wedstrijd; isKomend: boolean }) => {
     const isThuis = wedstrijd.thuisUit !== 'uit';
-    const badge = isThuis ? '🏠' : '✈️';
+    const ThuisUitIcoon = isThuis ? Home : Bus;
     const badgeBg = isThuis ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700';
     const uitslag = getUitslag(wedstrijd);
     const inAgenda = bijWedstrijd.get(wedstrijd.id);
@@ -105,15 +105,16 @@ export default function WedstrijdOverzicht({
         {/* Rij 1: Datum - Thuis/Uit (klein) */}
         <div className="flex justify-between items-center mb-1.5">
           <span className="text-xs sm:text-sm font-semibold text-gray-700">
-            {wedstrijd.datum}{wedstrijd.tijd && ` · ${wedstrijd.tijd}`}
+            {formatDag(wedstrijd.datum) || wedstrijd.datum}{wedstrijd.tijd && ` · ${wedstrijd.tijd}`}
           </span>
-          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${badgeBg}`}>
-            {badge}
+          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${badgeBg}`}>
+            <ThuisUitIcoon className="w-3.5 h-3.5" aria-hidden="true" />
+            {isThuis ? 'Thuis' : 'Uit'}
           </span>
         </div>
 
         {/* Rij 2: Wie tegen wie (thuisploeg voorop) met uitslag - Type */}
-        <div className="flex items-center justify-between gap-2 mb-1.5">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-1 flex-wrap flex-1 min-w-0">
             {isThuis ? eigenTeam : tegenstander}
             {uitslag ? (
@@ -130,11 +131,6 @@ export default function WedstrijdOverzicht({
           </span>
         </div>
 
-        {/* Rij 3: Formatie; na de wedstrijd alleen het speelveld, want de formatie kan per kwart verschillen */}
-        <div className="text-xs text-gray-600 mb-2">
-          {isKomend ? getFormatieNaam(wedstrijd.formatie) : getVeldType(normaliseerFormatie(wedstrijd.formatie))}
-        </div>
-
         {/* Datum of tijd is anders dan in de agenda */}
         {inAgenda && isGewijzigdInAgenda(wedstrijd, inAgenda) && (
           <div className="mb-2 px-2 py-1.5 bg-indigo-50 border border-indigo-200 rounded-lg flex items-center justify-between gap-2 text-xs sm:text-sm text-indigo-900">
@@ -148,7 +144,7 @@ export default function WedstrijdOverzicht({
           </div>
         )}
 
-        {/* Rij 4: Buttons */}
+        {/* Rij 3: Buttons */}
         <div className="flex gap-1.5">
           <button
             onClick={() => onBekijk(wedstrijd)}
@@ -313,10 +309,10 @@ export default function WedstrijdOverzicht({
             <div className="p-4">
               <div className="bg-gray-50 rounded-lg p-3 mb-4">
                 <div className="text-sm text-gray-600 mb-2">
-                  <span className="font-semibold">Formatie:</span> {getFormatieNaam(verwijderModal.wedstrijd.formatie)}
+                  <span className="font-semibold">Veld:</span> {getVeldType(normaliseerFormatie(verwijderModal.wedstrijd.formatie))}
                 </div>
                 <div className="text-sm text-gray-600 mb-2">
-                  <span className="font-semibold">Datum:</span> {verwijderModal.wedstrijd.datum}
+                  <span className="font-semibold">Datum:</span> {formatDag(verwijderModal.wedstrijd.datum) || verwijderModal.wedstrijd.datum}
                 </div>
                 <div className="text-sm text-gray-600 mb-2">
                   <span className="font-semibold">Type:</span> {getTypeNaam(verwijderModal.wedstrijd.type)}

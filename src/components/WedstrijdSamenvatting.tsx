@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { Bus, ChevronDown, ChevronUp, Home } from 'lucide-react';
 import { ALLE_THEMAS } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import { formatResultaat } from '../utils/formatters';
@@ -191,21 +191,21 @@ export function WedstrijdSamenvatting() {
                 <div className="grid grid-cols-3 gap-2">
                   <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-3 text-center">
                     <div className="text-3xl font-bold text-gray-600">{eindstand.tegenstanderDoelpunten}</div>
-                    <div className="text-xs text-gray-600 mt-1">{wedstrijd.tegenstander || 'Tegenstander'} 🏠</div>
+                    <div className="text-xs text-gray-600 mt-1">{wedstrijd.tegenstander || 'Tegenstander'} <Home className="w-3.5 h-3.5 inline -mt-0.5" aria-hidden="true" /></div>
                   </div>
                   <div className="flex items-center justify-center">
                     <div className="text-2xl font-bold text-gray-500">-</div>
                   </div>
                   <div className="bg-blue-50 border-2 border-blue-300 rounded-lg p-3 text-center">
                     <div className="text-3xl font-bold text-blue-600">{eindstand.eigenDoelpunten}</div>
-                    <div className="text-xs text-gray-600 mt-1">{teamNaam} ✈️</div>
+                    <div className="text-xs text-gray-600 mt-1">{teamNaam} <Bus className="w-3.5 h-3.5 inline -mt-0.5" aria-hidden="true" /></div>
                   </div>
                 </div>
               ) : (
                 <div className="grid grid-cols-3 gap-2">
                   <div className="bg-blue-50 border-2 border-blue-300 rounded-lg p-3 text-center">
                     <div className="text-3xl font-bold text-blue-600">{eindstand.eigenDoelpunten}</div>
-                    <div className="text-xs text-gray-600 mt-1">{teamNaam} 🏠</div>
+                    <div className="text-xs text-gray-600 mt-1">{teamNaam} <Home className="w-3.5 h-3.5 inline -mt-0.5" aria-hidden="true" /></div>
                   </div>
                   <div className="flex items-center justify-center">
                     <div className="text-2xl font-bold text-gray-500">-</div>
