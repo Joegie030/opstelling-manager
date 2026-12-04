@@ -55,6 +55,7 @@ export interface Coach {
   email: string;
   naam: string;
   teamIds: string[];  // MULTI-TEAM SUPPORT
+  standaardTeamId?: string;  // Team dat na inloggen opent
   rol: 'admin' | 'coach' | 'viewer';
   createdAt: string;
 }
@@ -160,6 +161,10 @@ export const loginCoach = async (email: string, password: string): Promise<Coach
   } catch (error: any) {
     throw new Error(error.message);
   }
+};
+
+export const saveStandaardTeam = async (uid: string, teamId: string): Promise<void> => {
+  await updateDoc(doc(db, 'coaches', uid), { standaardTeamId: teamId });
 };
 
 export const logoutCoach = async (): Promise<void> => {

@@ -49,6 +49,15 @@ export async function laadTeamInfo(
 }
 
 /**
+ * Het team dat na inloggen opent: het gekozen standaardteam, of anders het eerste team.
+ * Een standaardteam waar de coach niet meer bij hoort, telt niet mee.
+ */
+export function bepaalStandaardTeam(teamIds: string[], gekozenTeamId?: string | null): string | null {
+  if (gekozenTeamId && teamIds.includes(gekozenTeamId)) return gekozenTeamId;
+  return teamIds[0] ?? null;
+}
+
+/**
  * Convenience wrapper: Finds a team by ID from an array
  * @param teamId - Team ID to find
  * @param teams - Array of TeamInfo objects

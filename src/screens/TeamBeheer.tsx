@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, Users2 } from 'lucide-react';
+import { Plus, Star, Trash2, Users2 } from 'lucide-react';
 import { Speler, CoachInvite } from '../types';
 import CoachBeheer from './CoachBeheer';
 import { getTeam } from '../firebase/firebaseService';
@@ -25,6 +25,8 @@ interface TeamBeheerProps {
   onSelectTeam?: (teamId: string) => void;
   onCreateTeam?: (clubNaam: string, teamNaam: string) => Promise<void>;
   onDeleteTeam?: (teamId: string) => Promise<void>;
+  standaardTeamId?: string | null;
+  onMaakStandaardTeam?: (teamId: string) => Promise<void>;
 
   // ✨ NEW: Coach Beheer props (v3.1)
   pendingInvites?: CoachInvite[];
@@ -48,6 +50,8 @@ export default function TeamBeheer({
   onSelectTeam,
   onCreateTeam,
   onDeleteTeam,
+  standaardTeamId,
+  onMaakStandaardTeam,
   // ✨ NEW destructuring:
   pendingInvites = [],
   teamCoaches = [],
@@ -63,6 +67,7 @@ export default function TeamBeheer({
   const [newClubNaam, setNewClubNaam] = useState('');
   const [newTeamNaam, setNewTeamNaam] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [standaardOpslaan, setStandaardOpslaan] = useState(false);
 
   // Filter spelers
   const vasteSpelers = spelers.filter(s => s.type !== 'gast');
@@ -91,6 +96,13 @@ export default function TeamBeheer({
 
     setNieuwSpelerNaam('');
     setNieuwGastTeam('');
+  };
+
+  const handleMaakStandaard = async () => {
+    if (!teamId || !onMaakStandaardTeam) return;
+    setStandaardOpslaan(true);
+    await onMaakStandaardTeam(teamId);
+    setStandaardOpslaan(false);
   };
 
   const handleCreateTeam = async () => {
@@ -206,7 +218,7 @@ export default function TeamBeheer({
                 <option value="">-- Kies een team --</option>
                   {teams.map(team => (
                     <option key={team.teamId} value={team.teamId}>
-                      {team.teamNaam}
+                      {team.teamNaam}{teamIds.length > 1 && team.teamId === standaardTeamId ? ' ★' : ''}
                     </option>
                   ))}
               </select>
@@ -237,6 +249,25 @@ export default function TeamBeheer({
               );
             })()}
           </div>
+
+          {/* Standaardteam: opent na inloggen */}
+          {teamIds.length > 1 && teamId && (
+            teamId === standaardTeamId ? (
+              <p className="mt-3 flex items-center gap-2 text-sm font-medium text-purple-700">
+                <Star className="w-4 h-4 fill-current" />
+                Dit is je standaardteam. Het opent na het inloggen.
+              </p>
+            ) : (
+              <button
+                onClick={handleMaakStandaard}
+                disabled={standaardOpslaan}
+                className="mt-3 px-4 py-2 flex items-center gap-2 text-sm font-semibold text-purple-700 bg-white border-2 border-purple-300 rounded-lg hover:bg-purple-100 transition-colors disabled:opacity-50"
+              >
+                <Star className="w-4 h-4" />
+                {standaardOpslaan ? 'Opslaan…' : 'Maak dit mijn standaardteam'}
+              </button>
+            )
+          )}
         </div>
       )}
 

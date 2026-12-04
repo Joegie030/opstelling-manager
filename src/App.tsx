@@ -19,6 +19,7 @@ import {
   getWedstrijden,
   saveSpelers, 
   saveTeamInfo,
+  saveStandaardTeam,
   createTeam,
   deleteTeam,
   deleteWedstrijd,
@@ -32,7 +33,7 @@ import {
   getPendingInvitesByTeam
 } from './firebase/firebaseService';
 import { getFormatieNaam } from './utils/formatters';
-import { laadTeamInfo, TeamInfo } from './utils/teamData';
+import { bepaalStandaardTeam, laadTeamInfo, TeamInfo } from './utils/teamData';
 import { useWedstrijden } from './hooks/useWedstrijden';
 import OpslagMelding from './components/OpslagMelding';
 
@@ -43,6 +44,7 @@ function App() {
 
   // ✨ Team selectie (seizoenen verwijderd)
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [gekozenStandaardTeamId, setGekozenStandaardTeamId] = useState<string | null>(null);
   
   // ✨ NEW: Teams list with team names (for dropdown)
   const [teams, setTeams] = useState<TeamInfo[]>([]);
@@ -86,6 +88,7 @@ function App() {
   useEffect(() => {
     const unsubscribe = getCurrentCoach((coach) => {
       setCurrentCoach(coach);
+      setGekozenStandaardTeamId(coach?.standaardTeamId ?? null);
       setAuthLoading(false);
 
       // Check if we have an invite to accept
@@ -95,9 +98,9 @@ function App() {
         return; // Don't create/select team yet
       }
 
-      // Selecteer eerste team automatisch, ANDERS toon TeamBeheer
+      // Selecteer het standaardteam automatisch, ANDERS toon TeamBeheer
       if (coach && coach.teamIds.length > 0) {
-        setSelectedTeamId(coach.teamIds[0]);
+        setSelectedTeamId(bepaalStandaardTeam(coach.teamIds, coach.standaardTeamId));
         setHuidigScherm('wedstrijden');
       } else {
         // Geen team - toon TeamBeheer om team te maken
@@ -348,6 +351,17 @@ function App() {
     }
   };
 
+  const handleMaakStandaardTeam = async (teamId: string) => {
+    if (!currentCoach) return;
+    try {
+      await saveStandaardTeam(currentCoach.uid, teamId);
+      setGekozenStandaardTeamId(teamId);
+    } catch (error) {
+      console.error('❌ Error saving standaardteam:', error);
+      alert('Standaardteam opslaan is mislukt. Probeer het opnieuw.');
+    }
+  };
+
   // ✅ NEW: Delete team handler (ook laatste team allowed!)
   const handleDeleteTeam = async (teamIdToDelete: string) => {
     if (!currentCoach) return;
@@ -382,10 +396,9 @@ function App() {
 
       // Als teams over zijn, selecteer volgende. Anders: terug naar team beheer scherm
       if (remainingTeamIds.length > 0) {
-        // Nog teams over? Select eerste
-        setSelectedTeamId(remainingTeamIds[0]);
+        // Nog teams over? Open het standaardteam
+        setSelectedTeamId(bepaalStandaardTeam(remainingTeamIds, gekozenStandaardTeamId));
         setHuidigScherm('wedstrijden');
-        console.log('✅ Switched to team:', remainingTeamIds[0]);
       } else {
         // Geen teams meer? Terug naar team beheer
         setSelectedTeamId(null);
@@ -669,6 +682,8 @@ function App() {
               setSelectedTeamId(newTeamId);
             }}
             onDeleteTeam={handleDeleteTeam}
+            standaardTeamId={bepaalStandaardTeam(currentCoach.teamIds, gekozenStandaardTeamId)}
+            onMaakStandaardTeam={handleMaakStandaardTeam}
             pendingInvites={pendingInvites}
             teamCoaches={teamCoaches}
             onRevokeInvite={handleRevokeInvite}
