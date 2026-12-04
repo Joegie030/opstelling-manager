@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useRef } from 'react';
 import { LogOut, Loader } from 'lucide-react';
 import { Speler, Wedstrijd, Kwart, LeeftijdId, formaties, CoachInvite } from './types';
 import TeamBeheer from './screens/TeamBeheer.tsx';
-import Statistieken from './screens/Statistieken.tsx';
+import StatistiekenTabs from './screens/StatistiekenTabs';
 import WedstrijdOverzicht from './screens/WedstrijdOverzicht.tsx';
 import WedstrijdOpstelling from './screens/WedstrijdOpstelling.tsx';  
 import Instellingen from './screens/Instellingen.tsx';
@@ -781,7 +781,7 @@ function App() {
 
       {/* STATISTIEKEN SCHERM */}
       {huidigScherm === 'statistieken' && (
-        <Statistieken wedstrijden={wedstrijden} spelers={spelers} />
+        <StatistiekenTabs wedstrijden={wedstrijden} spelers={spelers} />
       )}
 
       {/* INSTELLINGEN SCHERM */}
