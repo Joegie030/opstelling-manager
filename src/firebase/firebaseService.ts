@@ -67,6 +67,7 @@ export interface Team {
   coaches: string[];
   vasteKeeperId?: number | null;  // Speler die standaard in het doel staat
   leeftijd?: LeeftijdId | null;  // Bepaalt het standaard speelveld en de speeltijd
+  agendaUrl?: string | null;  // iCal-link met wedstrijden, bijv. van Sportlink
   createdAt: string;
   updatedAt: string;
 }
@@ -229,6 +230,11 @@ export const saveVasteKeeper = async (teamId: string, spelerId: number | null): 
 
 export const saveLeeftijd = async (teamId: string, leeftijd: LeeftijdId | null): Promise<void> => {
   await updateTeam(teamId, { leeftijd });
+};
+
+// Niet via updateTeam: die logt de gegevens, en in de link zit een persoonlijke code
+export const saveAgendaUrl = async (teamId: string, agendaUrl: string | null): Promise<void> => {
+  await updateDoc(doc(db, 'teams', teamId), { agendaUrl, updatedAt: new Date().toISOString() });
 };
 
 export const updateTeamInfo = async (teamId: string, clubNaam: string, teamNaam: string): Promise<void> => {

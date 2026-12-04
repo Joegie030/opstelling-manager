@@ -45,6 +45,7 @@ export interface Kwart {
 export interface Wedstrijd {
   id: number;
   datum: string;
+  tijd?: string;  // Aanvang, uu:mm
   tegenstander: string;
   thuisUit: 'thuis' | 'uit';
   type?: 'competitie' | 'oefenwedstrijd';

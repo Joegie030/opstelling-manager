@@ -1,8 +1,11 @@
 import { Plus, Trash2, Eye, Copy, X } from 'lucide-react';
 import { useState } from 'react';
 import { Wedstrijd } from '../types';
-import { getFormatieNaam, getTypeNaam } from '../utils/formatters';
+import { formatDag, getFormatieNaam, getTypeNaam } from '../utils/formatters';
 import { getUitslag, isGespeeld } from '../utils/uitslag';
+import { GeplandeWedstrijd, isGewijzigdInAgenda, koppelAgenda } from '../utils/agenda';
+import { AgendaStatus } from '../hooks/useAgenda';
+import AgendaOverzicht from '../components/AgendaOverzicht';
 
 interface WedstrijdOverzichtProps {
   wedstrijden: Wedstrijd[];
@@ -11,7 +14,15 @@ interface WedstrijdOverzichtProps {
   onBekijk: (wedstrijd: Wedstrijd) => void;
   onKopieer: (wedstrijd: Wedstrijd) => void;
   onVerwijder: (id: number) => void;
+  gepland: GeplandeWedstrijd[];
+  agendaStatus: AgendaStatus;
+  agendaNietsHerkend: boolean;
+  onVernieuwAgenda: () => void;
+  onMaakUitAgenda: (gepland: GeplandeWedstrijd) => void;
+  onNeemAgendaOver: (wedstrijdId: number, gepland: GeplandeWedstrijd) => void;
 }
+
+const opMoment = (w: Wedstrijd) => `${w.datum} ${w.tijd || ''}`;
 
 export default function WedstrijdOverzicht({
   wedstrijden,
@@ -20,6 +31,12 @@ export default function WedstrijdOverzicht({
   onBekijk,
   onKopieer,
   onVerwijder,
+  gepland,
+  agendaStatus,
+  agendaNietsHerkend,
+  onVernieuwAgenda,
+  onMaakUitAgenda,
+  onNeemAgendaOver,
 }: WedstrijdOverzichtProps) {
   const [verwijderModal, setVerwijderModal] = useState<{ open: boolean; wedstrijd: Wedstrijd | null }>({
     open: false,
@@ -38,11 +55,13 @@ export default function WedstrijdOverzicht({
 
   const komendWedstrijden = gefilterdWedstrijden
     .filter(w => !isGespeeld(w))
-    .sort((a, b) => new Date(a.datum).getTime() - new Date(b.datum).getTime());
+    .sort((a, b) => opMoment(a).localeCompare(opMoment(b)));
 
   const gespeeldeWedstrijden = gefilterdWedstrijden
     .filter(w => isGespeeld(w))
-    .sort((a, b) => new Date(b.datum).getTime() - new Date(a.datum).getTime());
+    .sort((a, b) => opMoment(b).localeCompare(opMoment(a)));
+
+  const { nieuw, bijWedstrijd } = koppelAgenda(gepland, wedstrijden);
 
   const openVerwijderModal = (wedstrijd: Wedstrijd) => {
     setVerwijderModal({ open: true, wedstrijd });
@@ -64,6 +83,7 @@ export default function WedstrijdOverzicht({
     const badge = isThuis ? '🏠' : '✈️';
     const badgeBg = isThuis ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700';
     const uitslag = getUitslag(wedstrijd);
+    const inAgenda = bijWedstrijd.get(wedstrijd.id);
     const uitslagKleur =
       !uitslag || uitslag.eigen === uitslag.tegen
         ? 'bg-gray-600'
@@ -83,7 +103,9 @@ export default function WedstrijdOverzicht({
       <div className={`${cardBg} border-2 rounded-lg p-2 sm:p-3 hover:shadow-md transition-shadow`}>
         {/* Rij 1: Datum - Thuis/Uit (klein) */}
         <div className="flex justify-between items-center mb-1.5">
-          <span className="text-xs sm:text-sm font-semibold text-gray-700">{wedstrijd.datum}</span>
+          <span className="text-xs sm:text-sm font-semibold text-gray-700">
+            {wedstrijd.datum}{wedstrijd.tijd && ` · ${wedstrijd.tijd}`}
+          </span>
           <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${badgeBg}`}>
             {badge}
           </span>
@@ -111,6 +133,19 @@ export default function WedstrijdOverzicht({
         <div className="text-xs text-gray-600 mb-2">
           {getFormatieNaam(wedstrijd.formatie)}
         </div>
+
+        {/* Datum of tijd is anders dan in de agenda */}
+        {inAgenda && isGewijzigdInAgenda(wedstrijd, inAgenda) && (
+          <div className="mb-2 px-2 py-1.5 bg-indigo-50 border border-indigo-200 rounded-lg flex items-center justify-between gap-2 text-xs sm:text-sm text-indigo-900">
+            <span>🗓️ Volgens de agenda: <strong>{formatDag(inAgenda.datum)}{inAgenda.tijd && ` · ${inAgenda.tijd}`}</strong></span>
+            <button
+              onClick={() => onNeemAgendaOver(wedstrijd.id, inAgenda)}
+              className="px-2 py-1.5 bg-indigo-600 text-white rounded font-semibold hover:bg-indigo-700"
+            >
+              Overnemen
+            </button>
+          </div>
+        )}
 
         {/* Rij 4: Buttons */}
         <div className="flex gap-1.5">
@@ -206,6 +241,15 @@ export default function WedstrijdOverzicht({
           Nieuwe Wedstrijd
         </button>
       </div>
+      <AgendaOverzicht
+        status={agendaStatus}
+        nieuw={nieuw}
+        nietsHerkend={agendaNietsHerkend}
+        teamNaam={teamNaam}
+        onVernieuw={onVernieuwAgenda}
+        onMaakWedstrijd={onMaakUitAgenda}
+      />
+
       {komendWedstrijden.length > 0 && (
         <div>
           <div className="flex items-center gap-2 mb-4">

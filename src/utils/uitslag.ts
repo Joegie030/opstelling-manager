@@ -12,11 +12,15 @@ function isAfgesloten(wedstrijd: Wedstrijd): boolean {
   return !!kwarten[kwarten.length - 1]?.klok?.beeindigd;
 }
 
+/** Datum als jjjj-mm-dd in de tijd van de telefoon zelf. */
+export function naarDatum(moment: Date): string {
+  const tweeCijfers = (n: number) => String(n).padStart(2, '0');
+  return `${moment.getFullYear()}-${tweeCijfers(moment.getMonth() + 1)}-${tweeCijfers(moment.getDate())}`;
+}
+
 /** Gespeeld als de wedstrijd is afgesloten, en anders vanaf de dag erna. */
 export function isGespeeld(wedstrijd: Wedstrijd, nu = new Date()): boolean {
-  const tweeCijfers = (n: number) => String(n).padStart(2, '0');
-  const vandaag = `${nu.getFullYear()}-${tweeCijfers(nu.getMonth() + 1)}-${tweeCijfers(nu.getDate())}`;
-  return isAfgesloten(wedstrijd) || wedstrijd.datum < vandaag;
+  return isAfgesloten(wedstrijd) || wedstrijd.datum < naarDatum(nu);
 }
 
 /**

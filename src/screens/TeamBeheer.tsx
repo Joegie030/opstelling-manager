@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { ReactNode, useState, useEffect } from 'react';
 import { Plus, Star, Trash2, Users2 } from 'lucide-react';
 import { Speler, CoachInvite, LeeftijdId } from '../types';
 import CoachBeheer from './CoachBeheer';
@@ -24,6 +24,9 @@ interface TeamBeheerProps {
   // Leeftijd
   leeftijd?: LeeftijdId | null;
   onKiesLeeftijd?: (leeftijd: LeeftijdId | null) => Promise<void>;
+
+  // Agenda met geplande wedstrijden
+  agendaInstelling?: ReactNode;
 
   // Coach & Team Selection
   currentCoach?: any;
@@ -55,6 +58,7 @@ export default function TeamBeheer({
   onKiesVasteKeeper,
   leeftijd,
   onKiesLeeftijd,
+  agendaInstelling,
   currentCoach,
   teamIds = [],
   teams = [],
@@ -348,6 +352,8 @@ export default function TeamBeheer({
             Nieuwe wedstrijden krijgen dit speelveld en deze speeltijd als standaard. Per wedstrijd kun je afwijken.
           </p>
         </div>
+
+        {agendaInstelling}
 
         {/* Team Info Display */}
         <div className="bg-white rounded-lg p-4 border-2 border-blue-200 mb-4">

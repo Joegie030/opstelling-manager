@@ -3,7 +3,7 @@ import { ALLE_THEMAS } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import { getUitslag } from '../utils/uitslag';
 import SpeeltijdInvoer from './SpeeltijdInvoer';
-import { getFormatieNaam } from '../utils/formatters';
+import { formatDag, getFormatieNaam } from '../utils/formatters';
 import { formatMin } from '../utils/speeltijd';
 import { useState } from 'react';
 
@@ -21,6 +21,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
     spelers,
     teamNaam,
     onUpdateDatum,
+    onUpdateTijd,
     onUpdateTegenstander,
     onUpdateThuisUit,
     onToggleAfwezig,
@@ -52,9 +53,9 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
 
   const uitslag = getUitslag(wedstrijd);
 
-  const datum = new Date(`${wedstrijd.datum}T00:00`);
   const samenvatting = [
-    !isNaN(datum.getTime()) && datum.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }),
+    formatDag(wedstrijd.datum),
+    wedstrijd.tijd,
     getFormatieNaam(wedstrijd.formatie),
     wedstrijd.kwarten.length > 0 && `${wedstrijd.kwarten.length} × ${formatMin(wedstrijd.kwarten[0].minuten)} min`,
     afwezigeVasteSpelers.length > 0 && `${afwezigeVasteSpelers.length} afwezig`
@@ -102,6 +103,13 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
               value={wedstrijd.datum} 
               onChange={(e) => onUpdateDatum(e.target.value)} 
               className="px-3 py-2 border-2 border-green-500 rounded-lg font-medium text-sm" 
+            />
+            <input
+              type="time"
+              value={wedstrijd.tijd || ''}
+              onChange={(e) => onUpdateTijd(e.target.value)}
+              aria-label="Aanvangstijd"
+              className="px-3 py-2 border-2 border-green-500 rounded-lg font-medium text-sm"
             />
             <div className="flex gap-2">
               <button

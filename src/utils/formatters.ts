@@ -86,6 +86,14 @@ export function formatDatum(datum: string): string {
   }
 }
 
+/** Korte dag, bijv. "za 5 dec"; leeg bij een ongeldige datum. */
+export function formatDag(datum: string): string {
+  const dag = new Date(`${datum}T00:00`);
+  return isNaN(dag.getTime())
+    ? ''
+    : dag.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 /**
  * Formats date and time to Dutch locale
  */

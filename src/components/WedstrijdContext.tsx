@@ -10,6 +10,7 @@ interface WedstrijdContextType {
   standaardMinuten: number;
   
   onUpdateDatum: (datum: string) => void;
+  onUpdateTijd: (tijd: string) => void;
   onUpdateTegenstander: (tegenstander: string) => void;
   onUpdateThuisUit: (thuisUit: 'thuis' | 'uit') => void;
   onUpdateSpeeltijd: (minuten: number) => void;

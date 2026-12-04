@@ -22,6 +22,7 @@ import {
   saveStandaardTeam,
   saveVasteKeeper,
   saveLeeftijd,
+  saveAgendaUrl,
   createTeam,
   deleteTeam,
   deleteWedstrijd,
@@ -34,12 +35,15 @@ import {
   removeCoachFromTeam,
   getPendingInvitesByTeam
 } from './firebase/firebaseService';
-import { getFormatieNaam } from './utils/formatters';
+import { formatDag, getFormatieNaam } from './utils/formatters';
 import { bepaalStandaardTeam, laadTeamInfo, TeamInfo } from './utils/teamData';
 import { normaliseerFormatie, verdeelFormaties, wijzigKwartFormatie } from './utils/formaties';
 import { formatMin, getStandaardMinuten, LEEFTIJDEN } from './utils/speeltijd';
 import { vulVasteKeeperIn } from './utils/keeper';
+import { GeplandeWedstrijd, getGeplandeWedstrijden } from './utils/agenda';
 import { useWedstrijden } from './hooks/useWedstrijden';
+import { useAgenda } from './hooks/useAgenda';
+import AgendaInstelling from './components/AgendaInstelling';
 import OpslagMelding from './components/OpslagMelding';
 
 function App() {
@@ -80,7 +84,12 @@ function App() {
   const [huidigScherm, setHuidigScherm] = useState('wedstrijden');
   const [huidigeWedstrijdId, setHuidigeWedstrijdId] = useState<number | null>(null);
   const huidigeWedstrijd = wedstrijden.find(w => w.id === huidigeWedstrijdId) ?? null;
+  const [agendaUrl, setAgendaUrl] = useState<string | null>(null);
+  const { agenda, status: agendaStatus, vernieuw: vernieuwAgenda } = useAgenda(agendaUrl);
+  const gepland = agenda ? getGeplandeWedstrijden(agenda, clubNaam, teamNaam) : [];
   const [formatieModal, setFormatieModal] = useState(false);
+  // De geplande wedstrijd waarvoor nu een formatie wordt gekozen
+  const [uitAgenda, setUitAgenda] = useState<GeplandeWedstrijd | null>(null);
   const [kopieerModal, setKopieerModal] = useState<{
     open: boolean;
     wedstrijd: Wedstrijd | null;
@@ -171,6 +180,7 @@ function App() {
       toonWedstrijden(selectedTeamId, []);
       setVasteKeeperId(null);
       setLeeftijd(null);
+      setAgendaUrl(null);
       loadTeamData(selectedTeamId);
     }
   }, [selectedTeamId]);
@@ -248,6 +258,7 @@ function App() {
         setTeamNaam(team.teamNaam || '');
         setVasteKeeperId(team.vasteKeeperId ?? null);
         setLeeftijd(team.leeftijd && team.leeftijd in LEEFTIJDEN ? team.leeftijd : null);
+        setAgendaUrl(team.agendaUrl || null);
       }
     } catch (error) {
       console.error('Error loading team data:', error);
@@ -274,6 +285,7 @@ function App() {
       ...kopieerModal.wedstrijd,
       id: Date.now(),
       datum: kopieerModal.datum,
+      tijd: '',
       tegenstander: kopieerModal.tegenstander,
       thuisUit: kopieerModal.wedstrijd.thuisUit || 'thuis',
       notities: '',
@@ -345,6 +357,19 @@ function App() {
     } catch (error) {
       console.error('❌ Error saving leeftijd:', error);
       alert('Leeftijd opslaan is mislukt. Probeer het opnieuw.');
+    }
+  };
+
+  const handleBewaarAgenda = async (url: string | null): Promise<boolean> => {
+    if (!selectedTeamId) return false;
+    try {
+      await saveAgendaUrl(selectedTeamId, url);
+      setAgendaUrl(url);
+      return true;
+    } catch (error) {
+      console.error('❌ Error saving agenda:', error);
+      alert('Agenda opslaan is mislukt. Probeer het opnieuw.');
+      return false;
     }
   };
 
@@ -621,7 +646,21 @@ function App() {
         <WedstrijdOverzicht
           wedstrijden={wedstrijden}
           teamNaam={teamNaam}
-          onNieuweWedstrijd={() => setFormatieModal(true)}
+          onNieuweWedstrijd={() => {
+            setUitAgenda(null);
+            setFormatieModal(true);
+          }}
+          gepland={gepland}
+          agendaStatus={agendaStatus}
+          agendaNietsHerkend={!!agenda && agenda.afspraken.length > 0 && gepland.length === 0}
+          onVernieuwAgenda={vernieuwAgenda}
+          onMaakUitAgenda={(g) => {
+            setUitAgenda(g);
+            setFormatieModal(true);
+          }}
+          onNeemAgendaOver={(id, g) =>
+            updateWedstrijd(id, w => ({ ...w, datum: g.datum, tijd: g.tijd || w.tijd || '' }))
+          }
           onBekijk={(w) => {
             setHuidigeWedstrijdId(w.id);
             setHuidigScherm('wedstrijd');
@@ -705,6 +744,15 @@ function App() {
             onKiesVasteKeeper={handleKiesVasteKeeper}
             leeftijd={leeftijd}
             onKiesLeeftijd={handleKiesLeeftijd}
+            agendaInstelling={selectedTeamId && (
+              <AgendaInstelling
+                key={selectedTeamId}
+                gekoppeld={!!agendaUrl}
+                agenda={agenda}
+                status={agendaStatus}
+                onBewaar={handleBewaarAgenda}
+              />
+            )}
             clubNaam={clubNaam}
             teamNaam={teamNaam}
             onUpdateClubNaam={setClubNaam}
@@ -752,6 +800,11 @@ function App() {
           <div className="bg-white rounded-lg shadow-xl max-w-sm w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <h3 className="text-xl font-bold mb-4">Kies Formatie</h3>
+              {uitAgenda && (
+                <p className="-mt-3 mb-4 text-sm text-gray-600">
+                  {uitAgenda.tegenstander} ({uitAgenda.thuisUit}) · {formatDag(uitAgenda.datum)} {uitAgenda.tijd}
+                </p>
+              )}
               <div className="space-y-3">
                 {[...formatieKeuzes.eerst, ...formatieKeuzes.overig].map((key) => (
                   <Fragment key={key}>
@@ -766,10 +819,12 @@ function App() {
                       
                       const newWedstrijd: Wedstrijd = {
                         id: Date.now(),
-                        datum: new Date().toISOString().split('T')[0],
-                        tegenstander: '',
+                        datum: uitAgenda?.datum ?? new Date().toISOString().split('T')[0],
+                        tijd: uitAgenda?.tijd ?? '',
+                        tegenstander: uitAgenda?.tegenstander ?? '',
                         formatie: key,
-                        thuisUit: 'thuis',
+                        thuisUit: uitAgenda?.thuisUit ?? 'thuis',
+                        ...(uitAgenda?.type && { type: uitAgenda.type }),
                         afwezigeSpelers: gastspelerIds,
                         kwarten: vulVasteKeeperIn(Array(4)
                           .fill(null)

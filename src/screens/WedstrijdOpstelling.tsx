@@ -468,6 +468,7 @@ export default function WedstrijdOpstelling({
     clubNaam,
     teamNaam,
     onUpdateDatum,
+    onUpdateTijd: (tijd: string) => onPasWedstrijdAan(w => ({ ...w, tijd })),
     onUpdateTegenstander,
     onUpdateThuisUit,
     onUpdateWedstrijdType,
