@@ -1,4 +1,4 @@
-import { ReactNode, useState, useEffect } from 'react';
+import { ReactNode, useState, useEffect, useRef } from 'react';
 import { Plus, Star, Trash2, Users2 } from 'lucide-react';
 import { Speler, CoachInvite, LeeftijdId } from '../types';
 import CoachBeheer from './CoachBeheer';
@@ -76,6 +76,10 @@ export default function TeamBeheer({
   const [activeTab, setActiveTab] = useState<'vast' | 'gast' | 'coaches'>('vast');
   const [nieuwSpelerNaam, setNieuwSpelerNaam] = useState('');
   const [nieuwGastTeam, setNieuwGastTeam] = useState('');
+  const [invoerFout, setInvoerFout] = useState('');
+  const [laatstToegevoegd, setLaatstToegevoegd] = useState('');
+  const naamInputRef = useRef<HTMLInputElement>(null);
+  const gastTeamInputRef = useRef<HTMLInputElement>(null);
   
   // ✅ Modal state - controleer door user (geen auto-open)
   const [createTeamModal, setCreateTeamModal] = useState(false);
@@ -99,20 +103,40 @@ export default function TeamBeheer({
   }, [teamId, teamIds]);
 
   const handleVoegSpelerToe = () => {
-    if (!nieuwSpelerNaam.trim()) return;
+    const naam = nieuwSpelerNaam.trim().replace(/\s+/g, ' ');
+    if (!naam) return;
+
+    const bestaatAl = spelers.some(s => s.naam.trim().toLowerCase() === naam.toLowerCase());
+    if (bestaatAl) {
+      setInvoerFout(`${naam} staat al in de lijst.`);
+      return;
+    }
 
     if (activeTab === 'vast') {
-      onVoegSpelerToe(nieuwSpelerNaam, 'vast');
+      onVoegSpelerToe(naam, 'vast');
     } else {
-      if (!nieuwGastTeam.trim()) {
-        alert('Voer teamnaam in voor gastspeler');
+      const team = nieuwGastTeam.trim();
+      if (!team) {
+        setInvoerFout('Vul ook het team of de club van de gastspeler in.');
         return;
       }
-      onVoegSpelerToe(nieuwSpelerNaam, 'gast', nieuwGastTeam);
+      onVoegSpelerToe(naam, 'gast', team);
     }
 
     setNieuwSpelerNaam('');
     setNieuwGastTeam('');
+    setInvoerFout('');
+    setLaatstToegevoegd(naam);
+    // Focus terug naar het naamveld zodat je meteen de volgende kunt typen
+    naamInputRef.current?.focus();
+  };
+
+  const wisselTab = (tab: 'vast' | 'gast') => {
+    setActiveTab(tab);
+    setNieuwSpelerNaam('');
+    setNieuwGastTeam('');
+    setInvoerFout('');
+    setLaatstToegevoegd('');
   };
 
   const handleMaakStandaard = async () => {
@@ -398,90 +422,106 @@ export default function TeamBeheer({
       <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm">
         <h2 className="text-lg font-bold mb-4 text-gray-900">Spelerslijst</h2>
 
-        {/* TABS */}
-        <div className="flex gap-2 mb-6 border-b-2 border-green-300">
+        {/* TABS - segmented control, past ook op smalle schermen */}
+        <div className="grid grid-cols-2 gap-1 p-1 mb-4 bg-gray-100 rounded-lg" role="tablist">
           <button
-            onClick={() => setActiveTab('vast')}
-            className={`px-6 py-3 font-bold text-lg transition-colors ${
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'vast'}
+            onClick={() => wisselTab('vast')}
+            className={`px-2 py-2 rounded-md font-semibold text-sm sm:text-base transition-colors truncate ${
               activeTab === 'vast'
-                ? 'border-b-4 border-green-600 text-green-700'
+                ? 'bg-white text-green-700 shadow-sm'
                 : 'text-gray-600 hover:text-gray-800'
             }`}
           >
-            ⚽ Vaste Spelers ({vasteSpelers.length})
+            ⚽ Vast ({vasteSpelers.length})
           </button>
           <button
-            onClick={() => setActiveTab('gast')}
-            className={`px-6 py-3 font-bold text-lg transition-colors ${
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'gast'}
+            onClick={() => wisselTab('gast')}
+            className={`px-2 py-2 rounded-md font-semibold text-sm sm:text-base transition-colors truncate ${
               activeTab === 'gast'
-                ? 'border-b-4 border-orange-600 text-orange-700'
+                ? 'bg-white text-orange-700 shadow-sm'
                 : 'text-gray-600 hover:text-gray-800'
             }`}
           >
-            👤 Gastspelers ({gastSpelers.length})
+            👤 Gast ({gastSpelers.length})
           </button>
         </div>
 
-        {/* INPUT FORM - Only show for vast and gast tabs */}
-        {(activeTab === 'vast' || activeTab === 'gast') && (
-          <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-            {activeTab === 'vast' ? (
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Speler Naam</label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={nieuwSpelerNaam}
-                  onChange={(e) => setNieuwSpelerNaam(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleVoegSpelerToe()}
-                  placeholder="Bijv: Jan de Vries"
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
-                />
-                <button
-                  onClick={handleVoegSpelerToe}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold flex items-center gap-2 transition-colors"
-                >
-                  <Plus className="w-5 h-5" />
-                  Toevoegen
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Gastspeler Naam</label>
-                <input
-                  type="text"
-                  value={nieuwSpelerNaam}
-                  onChange={(e) => setNieuwSpelerNaam(e.target.value)}
-                  placeholder="Bijv: Jeroen van Berg"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Team/Club</label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={nieuwGastTeam}
-                    onChange={(e) => setNieuwGastTeam(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleVoegSpelerToe()}
-                    placeholder="Bijv: VV Club"
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
-                  />
-                  <button
-                    onClick={handleVoegSpelerToe}
-                    className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold flex items-center gap-2 transition-colors"
-                  >
-                    <Plus className="w-5 h-5" />
-                    Toevoegen
-                  </button>
-                </div>
-              </div>
+        {/* INVOER - een echt formulier: Enter / "Ga" op telefoon voegt toe */}
+        <form
+          onSubmit={(e) => { e.preventDefault(); handleVoegSpelerToe(); }}
+          className="mb-4 p-3 sm:p-4 bg-gray-50 rounded-lg border border-gray-200 space-y-2"
+        >
+          <label htmlFor="nieuwe-speler" className="block text-sm font-semibold text-gray-700">
+            {activeTab === 'vast' ? 'Nieuwe speler' : 'Nieuwe gastspeler'}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="nieuwe-speler"
+              ref={naamInputRef}
+              type="text"
+              value={nieuwSpelerNaam}
+              onChange={(e) => { setNieuwSpelerNaam(e.target.value); setInvoerFout(''); }}
+              placeholder={activeTab === 'vast' ? 'Naam, bijv. Jan' : 'Naam, bijv. Jeroen'}
+              autoComplete="off"
+              autoCapitalize="words"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && activeTab === 'gast' && !nieuwGastTeam.trim()) {
+                  e.preventDefault();
+                  gastTeamInputRef.current?.focus();
+                }
+              }}
+              enterKeyHint={activeTab === 'vast' ? 'done' : 'next'}
+              className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
+            />
+            {activeTab === 'vast' && (
+              <button
+                type="submit"
+                disabled={!nieuwSpelerNaam.trim()}
+                aria-label="Speler toevoegen"
+                className="shrink-0 px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold flex items-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Plus className="w-5 h-5" />
+                <span className="hidden sm:inline">Toevoegen</span>
+              </button>
+            )}
+          </div>
+
+          {activeTab === 'gast' && (
+            <div className="flex gap-2">
+              <input
+                ref={gastTeamInputRef}
+                type="text"
+                value={nieuwGastTeam}
+                onChange={(e) => { setNieuwGastTeam(e.target.value); setInvoerFout(''); }}
+                placeholder="Team/club, bijv. JO10-2"
+                autoComplete="off"
+                aria-label="Team of club van de gastspeler"
+                enterKeyHint="done"
+                className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
+              />
+              <button
+                type="submit"
+                disabled={!nieuwSpelerNaam.trim() || !nieuwGastTeam.trim()}
+                aria-label="Gastspeler toevoegen"
+                className="shrink-0 px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold flex items-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Plus className="w-5 h-5" />
+                <span className="hidden sm:inline">Toevoegen</span>
+              </button>
             </div>
           )}
-        </div>
-        )}
+
+          {invoerFout && <p className="text-sm text-red-600">{invoerFout}</p>}
+          {laatstToegevoegd && !invoerFout && (
+            <p className="text-sm text-green-700">✓ {laatstToegevoegd} toegevoegd</p>
+          )}
+        </form>
 
         {/* SPELERSLIJST DISPLAY */}
         <div className="space-y-2">
