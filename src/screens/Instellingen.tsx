@@ -13,12 +13,12 @@ export default function Instellingen({
 }: Props) {
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">Instellingen</h2>
+      <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Instellingen</h2>
 
       {/* Club & Team Info */}
-      <div className="bg-blue-50 border-2 border-blue-300 rounded-lg p-4 sm:p-6 space-y-4">
-        <h3 className="text-xl font-bold flex items-center gap-2">
-          🏆 Club & Team Info
+      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
+        <h3 className="text-lg font-bold text-gray-900">
+          Club & Team Info
         </h3>
         
         <div>
@@ -29,7 +29,7 @@ export default function Instellingen({
             type="text"
             value={clubNaam}
             onChange={(e) => onUpdateClubNaam(e.target.value)}
-            className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             placeholder="Bijv. VV Amsterdam"
           />
         </div>
@@ -42,16 +42,16 @@ export default function Instellingen({
             type="text"
             value={teamNaam}
             onChange={(e) => onUpdateTeamNaam(e.target.value)}
-            className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg text-base focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             placeholder="Bijv. F1 - Oranje"
           />
         </div>
       </div>
 
       {/* Back-up: nog niet beschikbaar */}
-      <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-4 sm:p-6 space-y-2">
+      <div className="bg-white border border-dashed border-gray-300 rounded-xl p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-xl font-bold text-gray-600">💾 Back-up</h3>
+          <h3 className="text-lg font-bold text-gray-600">Back-up</h3>
           <span className="px-3 py-1 bg-gray-200 text-gray-700 rounded-full text-xs font-semibold whitespace-nowrap">
             Misschien later
           </span>
@@ -62,8 +62,8 @@ export default function Instellingen({
       </div>
 
       {/* Info sectie */}
-      <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-4 sm:p-6 space-y-3">
-        <h3 className="text-lg font-bold">ℹ️ Info</h3>
+      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
+        <h3 className="text-lg font-bold text-gray-900">Info</h3>
         <div className="text-sm text-gray-700 space-y-2">
           <p>
             <strong>Versie:</strong> 1.0

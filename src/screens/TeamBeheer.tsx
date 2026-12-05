@@ -167,8 +167,8 @@ export default function TeamBeheer({
     return (
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
         <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
-          <div className="bg-blue-50 border-b-2 border-blue-300 p-6">
-            <h2 className="text-2xl font-bold text-blue-800">🏟️ Maak Een Nieuw Team Aan</h2>
+          <div className="border-b border-gray-200 p-5">
+            <h2 className="text-xl font-bold text-gray-900">Maak Een Nieuw Team Aan</h2>
             <p className="text-sm text-blue-600 mt-2">Voeg een extra team toe</p>
           </div>
 
@@ -180,7 +180,7 @@ export default function TeamBeheer({
                 value={newClubNaam}
                 onChange={(e) => setNewClubNaam(e.target.value)}
                 placeholder="Bijv: VV Club"
-                className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg focus:outline-none focus:border-blue-600"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
               />
             </div>
 
@@ -191,7 +191,7 @@ export default function TeamBeheer({
                 value={newTeamNaam}
                 onChange={(e) => setNewTeamNaam(e.target.value)}
                 placeholder="Bijv: Team B"
-                className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg focus:outline-none focus:border-blue-600"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
               />
             </div>
 
@@ -228,9 +228,9 @@ export default function TeamBeheer({
     <div className="space-y-6">
       {/* ========== 0. TEAM SELECTOR SECTION - COMPACT ========== */}
       {teamIds.length > 0 && (
-        <div className="border-2 border-purple-400 rounded-lg p-4 sm:p-6 bg-purple-50">
+        <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm">
           <label className="text-sm font-semibold text-gray-700 block mb-2 flex items-center gap-2">
-            <Users2 className="w-5 h-5 text-purple-600" />
+            <Users2 className="w-5 h-5 text-gray-500" />
             Selecteer Team:
           </label>
           
@@ -244,7 +244,7 @@ export default function TeamBeheer({
                   console.log('🟢 Selected team:', e.target.value);
                   onSelectTeam?.(e.target.value);
                 }}
-                className="w-full px-4 py-3 border-2 border-purple-300 rounded-lg bg-white hover:bg-purple-50 font-medium text-left transition-colors appearance-none cursor-pointer pr-10"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 font-medium text-left transition-colors appearance-none cursor-pointer pr-10"
               >
                 <option value="">-- Kies een team --</option>
                   {teams.map(team => (
@@ -253,7 +253,7 @@ export default function TeamBeheer({
                     </option>
                   ))}
               </select>
-              <div className="pointer-events-none absolute right-3 top-3 text-purple-600">
+              <div className="pointer-events-none absolute right-3 top-3 text-gray-500">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
                 </svg>
@@ -292,7 +292,7 @@ export default function TeamBeheer({
               <button
                 onClick={handleMaakStandaard}
                 disabled={standaardOpslaan}
-                className="mt-3 px-4 py-2 flex items-center gap-2 text-sm font-semibold text-purple-700 bg-white border-2 border-purple-300 rounded-lg hover:bg-purple-100 transition-colors disabled:opacity-50"
+                className="mt-3 px-4 py-2 flex items-center gap-2 text-sm font-semibold text-blue-700 bg-white border border-gray-300 rounded-lg hover:bg-purple-100 transition-colors disabled:opacity-50"
               >
                 <Star className="w-4 h-4" />
                 {standaardOpslaan ? 'Opslaan…' : 'Maak dit mijn standaardteam'}
@@ -303,8 +303,8 @@ export default function TeamBeheer({
       )}
 
       {/* ========== 1. TEAM INFO ========== */}
-      <div className="border-2 border-blue-400 rounded-lg p-6 bg-blue-50">
-        <h2 className="text-3xl font-bold mb-6">⚙️ Team Instellingen</h2>
+      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm">
+        <h2 className="text-lg font-bold mb-4 text-gray-900">Team Instellingen</h2>
 
         {/* Club Naam */}
         <div className="mb-4">
@@ -313,7 +313,7 @@ export default function TeamBeheer({
             type="text"
             value={clubNaam}
             onChange={(e) => onUpdateClubNaam(e.target.value)}
-            className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg font-medium focus:outline-none focus:border-blue-600"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg font-medium focus:outline-none focus:border-blue-600"
             placeholder="Bijv: VV Club"
           />
         </div>
@@ -325,7 +325,7 @@ export default function TeamBeheer({
             type="text"
             value={teamNaam}
             onChange={(e) => onUpdateTeamNaam(e.target.value)}
-            className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg font-medium focus:outline-none focus:border-blue-600"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg font-medium focus:outline-none focus:border-blue-600"
             placeholder="Bijv: Team A"
           />
         </div>
@@ -338,7 +338,7 @@ export default function TeamBeheer({
             value={leeftijd || ''}
             onChange={(e) => handleKiesLeeftijd((e.target.value || null) as LeeftijdId | null)}
             disabled={leeftijdOpslaan || !teamId}
-            className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg bg-white font-medium focus:outline-none focus:border-blue-600 disabled:opacity-50"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white font-medium focus:outline-none focus:border-blue-600 disabled:opacity-50"
           >
             <option value="">Niet ingesteld</option>
             {(Object.keys(LEEFTIJDEN) as LeeftijdId[]).map(id => (
@@ -356,7 +356,7 @@ export default function TeamBeheer({
         {agendaInstelling}
 
         {/* Team Info Display */}
-        <div className="bg-white rounded-lg p-4 border-2 border-blue-200 mb-4">
+        <div className="bg-white rounded-lg p-4 border border-gray-200 mb-4">
           <div className="grid grid-cols-3 gap-4">
             <div>
               <p className="text-xs text-gray-600">Club</p>
@@ -374,7 +374,7 @@ export default function TeamBeheer({
         </div>
 
         {/* ✅ DELETE TEAM SECTION - Warning duidelijk, button subtiel rechts */}
-        <div className="bg-red-50 border-2 border-red-300 rounded-lg p-4">
+        <div className="bg-red-50 border border-red-300 rounded-xl p-4">
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm text-gray-700">
               ⚠️ Wil je dit team verwijderen? Dit kan niet ongedaan gemaakt worden.
@@ -395,8 +395,8 @@ export default function TeamBeheer({
       </div>
 
       {/* ========== 2. SPELERSLIJST ========== */}
-      <div className="border-2 border-green-400 rounded-lg p-6 bg-green-50">
-        <h2 className="text-3xl font-bold mb-4">👥 Spelerslijst</h2>
+      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm">
+        <h2 className="text-lg font-bold mb-4 text-gray-900">Spelerslijst</h2>
 
         {/* TABS */}
         <div className="flex gap-2 mb-6 border-b-2 border-green-300">
@@ -424,7 +424,7 @@ export default function TeamBeheer({
 
         {/* INPUT FORM - Only show for vast and gast tabs */}
         {(activeTab === 'vast' || activeTab === 'gast') && (
-          <div className="mb-6 p-4 bg-white rounded-lg border-2 border-green-200">
+          <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
             {activeTab === 'vast' ? (
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Speler Naam</label>
@@ -435,11 +435,11 @@ export default function TeamBeheer({
                   onChange={(e) => setNieuwSpelerNaam(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleVoegSpelerToe()}
                   placeholder="Bijv: Jan de Vries"
-                  className="flex-1 px-4 py-2 border-2 border-green-300 rounded-lg focus:outline-none focus:border-green-600"
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
                 />
                 <button
                   onClick={handleVoegSpelerToe}
-                  className="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 font-bold flex items-center gap-2 transition-colors"
+                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold flex items-center gap-2 transition-colors"
                 >
                   <Plus className="w-5 h-5" />
                   Toevoegen
@@ -455,7 +455,7 @@ export default function TeamBeheer({
                   value={nieuwSpelerNaam}
                   onChange={(e) => setNieuwSpelerNaam(e.target.value)}
                   placeholder="Bijv: Jeroen van Berg"
-                  className="w-full px-4 py-2 border-2 border-orange-300 rounded-lg focus:outline-none focus:border-orange-600"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
                 />
               </div>
               <div>
@@ -467,11 +467,11 @@ export default function TeamBeheer({
                     onChange={(e) => setNieuwGastTeam(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && handleVoegSpelerToe()}
                     placeholder="Bijv: VV Club"
-                    className="flex-1 px-4 py-2 border-2 border-orange-300 rounded-lg focus:outline-none focus:border-orange-600"
+                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
                   />
                   <button
                     onClick={handleVoegSpelerToe}
-                    className="px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-bold flex items-center gap-2 transition-colors"
+                    className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold flex items-center gap-2 transition-colors"
                   >
                     <Plus className="w-5 h-5" />
                     Toevoegen
@@ -500,7 +500,7 @@ export default function TeamBeheer({
                 {vasteSpelers.map(speler => (
                   <div
                     key={speler.id}
-                    className="flex items-center justify-between p-4 bg-white border-2 border-green-300 rounded-lg hover:shadow-md transition-all"
+                    className="flex items-center justify-between p-4 bg-white border border-gray-300 rounded-lg hover:shadow-md transition-all"
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-2xl">{speler.id === vasteKeeperId ? '🧤' : '⚽'}</span>
@@ -545,7 +545,7 @@ export default function TeamBeheer({
                 gastSpelers.map(speler => (
                   <div
                     key={speler.id}
-                    className="flex items-center justify-between p-4 bg-orange-100 border-2 border-orange-400 rounded-lg hover:shadow-md transition-all"
+                    className="flex items-center justify-between p-4 bg-orange-50 border border-orange-200 rounded-lg transition-all"
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-2xl">👤</span>
@@ -570,7 +570,7 @@ export default function TeamBeheer({
       </div>
 
       {/* ========== 3. COACHES MANAGEMENT ========== */}
-      <div className="border-2 border-blue-400 rounded-lg p-6 bg-blue-50 mt-6">
+      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm mt-6">
         <CoachBeheer
           teamId={teamId || ''}
           teamNaam={teamNaam}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, X, ChevronDown, ChevronUp, FileText } from 'lucide-react';
+import { ArrowLeft, X, ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
 import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, formaties } from '../types';
 import Doelpunten from '../components/Doelpunten';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
@@ -494,7 +494,7 @@ export default function WedstrijdOpstelling({
         {vasteKeeper && kwartenVoorVasteKeeper.length > 0 && (
           <button
             onClick={() => kwartenVoorVasteKeeper.forEach(i => onUpdateOpstelling(i, 'Keeper', vasteKeeper.id.toString()))}
-            className="w-full px-4 py-3 bg-yellow-100 border-2 border-yellow-400 text-gray-800 rounded-lg hover:bg-yellow-200 transition-colors text-sm font-semibold"
+            className="w-full px-4 py-3 bg-yellow-50 border border-yellow-300 text-gray-800 rounded-xl hover:bg-yellow-100 transition-colors text-sm font-semibold"
           >
             🧤 Zet {vasteKeeper.naam} in het doel (kwart {kwartenVoorVasteKeeper.map(i => i + 1).join(', ')})
           </button>
@@ -517,14 +517,14 @@ export default function WedstrijdOpstelling({
                 key={i}
                 onClick={() => setActiefKwart(i)}
                 aria-pressed={i === actiefKwart}
-                className={`flex-1 min-w-0 px-1 py-1 sm:py-2 rounded-lg border-2 font-bold text-sm sm:text-base transition-colors ${
+                className={`flex-1 min-w-0 px-1 py-1 sm:py-2 rounded-lg border font-bold text-sm sm:text-base transition-colors ${
                   i === actiefKwart
-                    ? 'bg-green-600 border-green-600 text-white'
-                    : 'bg-white border-green-300 text-green-900 hover:bg-green-50'
+                    ? 'bg-blue-600 border-blue-600 text-white'
+                    : 'bg-white border-gray-200 text-gray-800 hover:bg-gray-50'
                 }`}
               >
                 Kwart {kwart.nummer}
-                <span className={`block text-xs font-medium ${i === actiefKwart ? 'text-green-100' : 'text-gray-500'}`}>
+                <span className={`block text-xs font-medium ${i === actiefKwart ? 'text-blue-100' : 'text-gray-500'}`}>
                   {tekens || '✓'}
                 </span>
               </button>
@@ -535,7 +535,7 @@ export default function WedstrijdOpstelling({
         {wedstrijd.kwarten.map((kwart, kwartIndex) => {
           if (kwartIndex !== actiefKwart) return null;
           return (
-            <div key={kwartIndex} className="border-2 border-green-400 rounded-lg overflow-hidden bg-green-50">
+            <div key={kwartIndex} className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
               <KwartVeld
                 key={kwartIndex}
                 wedstrijd={wedstrijd}
@@ -556,15 +556,15 @@ export default function WedstrijdOpstelling({
               </KwartVeld>
 
               <div className="px-2 pb-2 sm:px-4 sm:pb-4 space-y-3 sm:space-y-4 bg-white">
-              <div className="bg-purple-50 border-2 border-purple-300 rounded-lg overflow-hidden">
+              <div className="border border-gray-200 rounded-xl overflow-hidden">
                 <button
                   onClick={() => setEvaluatieOpen(!evaluatieOpen)}
-                  className="w-full px-3 py-2 flex items-center justify-between hover:bg-purple-100 transition-colors"
+                  className="w-full px-3 py-2 flex items-center justify-between hover:bg-gray-50 transition-colors"
                 >
                   <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4" />
-                    <span className="text-sm font-semibold text-gray-700">
-                      📋 Evaluatie Kwart {kwart.nummer}
+                    <ClipboardList className="w-4 h-4 text-gray-500" />
+                    <span className="text-sm font-semibold text-gray-800">
+                      Evaluatie kwart {kwart.nummer}
                     </span>
                   </div>
                   {evaluatieOpen ? (
@@ -575,7 +575,7 @@ export default function WedstrijdOpstelling({
                 </button>
                 
                 {evaluatieOpen && (
-                  <div className="px-3 py-4 border-t border-purple-200 bg-white space-y-3 sm:space-y-4">
+                  <div className="px-3 py-4 border-t border-gray-200 bg-white space-y-3 sm:space-y-4">
                     {wedstrijd.themas && wedstrijd.themas.length > 0 ? (
                       <div className="space-y-3">
                         <p className="text-xs text-gray-600">
@@ -666,7 +666,7 @@ export default function WedstrijdOpstelling({
               </div>
               
               {checkKwartRegels(kwartIndex).length > 0 && (
-                <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg overflow-hidden mt-4">
+                <div className="bg-yellow-50 border border-yellow-300 rounded-xl overflow-hidden">
                   <button
                     onClick={() => setRegelchecksOpen(!regelchecksOpen)}
                     className="w-full px-3 py-2 flex items-center justify-between hover:bg-yellow-100 transition-colors"
@@ -716,8 +716,8 @@ export default function WedstrijdOpstelling({
         {/* 📊 WEDSTRIJD SAMENVATTING - Automatisch gegenereerd overzicht van de hele wedstrijd */}
         <WedstrijdSamenvatting />
 
-        <div className="border rounded-lg p-3 sm:p-4 bg-green-50">
-          <h3 className="font-bold mb-3 flex items-center gap-2 text-sm sm:text-base">📋 Regelcheck Samenvatting</h3>
+        <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm p-3 sm:p-4">
+          <h3 className="font-bold mb-2 text-sm sm:text-base text-gray-900">Regelcheck</h3>
           {(() => {
             const alleKwartChecks = wedstrijd.kwarten.map((_, index) => checkKwartRegels(index)).flat();
             const totaalWaarschuwingen = alleKwartChecks.length;
@@ -747,7 +747,7 @@ export default function WedstrijdOpstelling({
 
         <button
           onClick={onSluiten}
-          className="w-full px-4 py-3 flex items-center justify-center gap-2 bg-white border-2 border-gray-300 text-blue-700 font-semibold rounded-lg hover:bg-blue-50 transition-colors"
+          className="w-full px-4 py-3 flex items-center justify-center gap-2 bg-white border border-gray-300 text-blue-700 font-semibold rounded-xl hover:bg-blue-50 transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
           Alle wedstrijden

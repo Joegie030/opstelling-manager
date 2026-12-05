@@ -159,9 +159,9 @@ export function WedstrijdSamenvatting() {
   );
 
   return (
-    <div className="border-2 border-purple-400 rounded-lg overflow-hidden bg-purple-50">
-      <div className="bg-purple-100 border-b-2 border-purple-400 px-4 py-3">
-        <h2 className="text-lg sm:text-2xl font-bold text-purple-900">📊 Wedstrijdsamenvatting</h2>
+    <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
+      <div className="border-b border-gray-200 px-4 py-3">
+        <h2 className="text-lg sm:text-xl font-bold text-gray-900">Wedstrijdsamenvatting</h2>
       </div>
 
       <div className="bg-white">

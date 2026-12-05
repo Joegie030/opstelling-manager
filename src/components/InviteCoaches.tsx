@@ -60,10 +60,10 @@ export default function InviteCoaches({ teamId, currentCoach }: Props) {
   };
 
   return (
-    <div className="bg-purple-50 border-2 border-purple-300 rounded-lg p-4 sm:p-6 space-y-4">
+    <div className="bg-purple-50 border border-gray-300 rounded-lg p-4 sm:p-6 space-y-4">
       <div className="flex items-center gap-2">
-        <Users className="w-6 h-6 text-purple-600" />
-        <h3 className="text-xl font-bold text-gray-800">👥 Coaches beheren</h3>
+        <Users className="w-6 h-6 text-gray-500" />
+        <h3 className="text-xl font-bold text-gray-800">Coaches beheren</h3>
         <span className="ml-auto px-3 py-1 bg-purple-500 text-white rounded-full text-sm font-bold">
           {teamCoaches}
         </span>
@@ -101,7 +101,7 @@ export default function InviteCoaches({ teamId, currentCoach }: Props) {
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="Email van coach"
-              className="w-full pl-10 pr-4 py-2.5 border-2 border-purple-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
+              className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
               disabled={loading}
             />
           </div>

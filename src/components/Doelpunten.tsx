@@ -48,7 +48,7 @@ export default function Doelpunten({ kwartIndex, wedstrijd, spelers, onVoegDoelp
     (d.minuut ? ` (${d.minuut}')` : '');
 
   return (
-    <div className="border border-blue-300 bg-blue-50 rounded-lg p-2 text-sm">
+    <div className="border border-gray-200 bg-gray-50 rounded-xl p-2 text-sm">
       <div className="flex items-center gap-2">
         <span className="font-bold text-base whitespace-nowrap" aria-label="Stand">
           ⚽ {getUitslag(wedstrijd)?.tekst ?? '0 – 0'}
@@ -68,7 +68,7 @@ export default function Doelpunten({ kwartIndex, wedstrijd, spelers, onVoegDoelp
           disabled={doelpunten.length === 0}
           aria-expanded={lijstOpen}
           aria-label={`Doelpunten in kwart ${kwart.nummer}: ${doelpunten.length}`}
-          className="px-2 py-2.5 flex items-center gap-0.5 font-semibold text-blue-800 rounded-lg hover:bg-blue-100 disabled:opacity-40"
+          className="px-2 py-2.5 flex items-center gap-0.5 font-semibold text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-40"
         >
           {doelpunten.length}
           {lijstOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -88,7 +88,7 @@ export default function Doelpunten({ kwartIndex, wedstrijd, spelers, onVoegDoelp
       )}
 
       {lijstOpen && doelpunten.length > 0 && (
-        <ul className="mt-2 divide-y divide-blue-200">
+        <ul className="mt-2 divide-y divide-gray-200">
           {doelpunten.map(d => (
             <li key={d.id} className="py-1 flex items-center justify-between gap-2">
               <span>{d.type === 'eigen' ? '🟢' : '🔴'} {omschrijf(d)}</span>
@@ -121,7 +121,7 @@ export default function Doelpunten({ kwartIndex, wedstrijd, spelers, onVoegDoelp
                     <button
                       key={s.id}
                       onClick={() => voegToe({ type: 'eigen', spelerId: s.id })}
-                      className="px-3 py-3 rounded-lg border-2 border-green-300 bg-green-50 hover:bg-green-100 font-semibold text-left truncate"
+                      className="px-3 py-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 font-semibold text-left truncate"
                     >
                       {s.naam}
                     </button>
@@ -131,7 +131,7 @@ export default function Doelpunten({ kwartIndex, wedstrijd, spelers, onVoegDoelp
             ))}
             <button
               onClick={() => voegToe({ type: 'eigen' })}
-              className="w-full px-3 py-3 rounded-lg border-2 border-gray-300 text-gray-700 font-semibold hover:bg-gray-50"
+              className="w-full px-3 py-3 rounded-lg border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50"
             >
               Weet ik niet / eigen doelpunt tegenstander
             </button>

@@ -1,4 +1,4 @@
-import { ArrowLeft, Bus, ChevronDown, ChevronUp, ChevronRight, FileText, Home, X } from 'lucide-react';
+import { ArrowLeft, Bus, ChevronDown, ChevronUp, ChevronRight, FileText, Home, Target, UserX, X } from 'lucide-react';
 import { ALLE_THEMAS } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import { getUitslag } from '../utils/uitslag';
@@ -60,12 +60,12 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
 
   return (
     <div className="space-y-3">
-    <div className="w-full border-2 border-green-400 rounded-lg overflow-hidden bg-green-50">
+    <div className="w-full border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
       {/* HEADER: altijd zichtbaar, klik om de gegevens te tonen */}
-      <div className="bg-green-100 flex items-stretch">
+      <div className="bg-white flex items-stretch">
         <button
           onClick={onSluiten}
-          className="px-3 flex items-center gap-2 text-blue-700 font-semibold border-r border-green-300 hover:bg-green-200 transition-colors"
+          className="px-3 flex items-center gap-2 text-blue-700 font-semibold border-r border-gray-200 hover:bg-gray-50 transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
           <span className="sr-only sm:not-sr-only">Alle wedstrijden</span>
@@ -73,16 +73,16 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
         <button
           onClick={() => setInfoOpen(!infoOpen)}
           aria-expanded={infoOpen}
-          className="flex-1 min-w-0 px-3 py-1.5 sm:py-3 text-left hover:bg-green-200 transition-colors"
+          className="flex-1 min-w-0 px-3 py-1.5 sm:py-3 text-left hover:bg-gray-50 transition-colors"
         >
-          <h2 className="font-bold text-base sm:text-2xl leading-snug text-green-900 break-words">
+          <h2 className="font-bold text-base sm:text-2xl leading-snug text-gray-900 break-words">
             {thuisploeg}{' '}
-            <span className={uitslag ? 'px-1.5 bg-green-700 text-white rounded whitespace-nowrap' : ''}>{uitslag?.tekst ?? '–'}</span>
+            <span className={uitslag ? 'px-1.5 bg-gray-800 text-white rounded whitespace-nowrap' : ''}>{uitslag?.tekst ?? '–'}</span>
             {' '}{uitploeg}
           </h2>
-          <span className="flex items-center justify-between gap-2 text-xs sm:text-sm text-green-800">
+          <span className="flex items-center justify-between gap-2 text-xs sm:text-sm text-gray-500">
             <span>{samenvatting}</span>
-            <span className="flex items-center gap-0.5 font-semibold">
+            <span className="flex items-center gap-0.5 font-semibold text-blue-700">
               {infoOpen ? 'Klaar' : 'Wijzig'}
               {infoOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </span>
@@ -92,7 +92,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
 
       {/* CONTENT */}
       {infoOpen && (
-      <div className="p-4 bg-white w-full border-t-2 border-green-400">
+      <div className="p-4 bg-white w-full border-t border-gray-200">
         <div className="space-y-4 w-full">
           {/* Datum en locatie */}
           <div className="flex flex-wrap items-center gap-3">
@@ -100,21 +100,21 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
               type="date" 
               value={wedstrijd.datum} 
               onChange={(e) => onUpdateDatum(e.target.value)} 
-              className="px-3 py-2 border-2 border-green-500 rounded-lg font-medium text-sm" 
+              className="px-3 py-2 border border-gray-300 rounded-lg font-medium text-sm" 
             />
             <input
               type="time"
               value={wedstrijd.tijd || ''}
               onChange={(e) => onUpdateTijd(e.target.value)}
               aria-label="Aanvangstijd"
-              className="px-3 py-2 border-2 border-green-500 rounded-lg font-medium text-sm"
+              className="px-3 py-2 border border-gray-300 rounded-lg font-medium text-sm"
             />
             <div className="flex gap-2">
               <button
                 onClick={() => onUpdateThuisUit('thuis')}
                 className={`px-3 py-1.5 rounded-lg font-medium transition-colors text-sm ${
                   (wedstrijd.thuisUit || 'thuis') === 'thuis'
-                    ? 'bg-green-500 text-white shadow-md'
+                    ? 'bg-blue-600 text-white'
                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                 }`}
               >
@@ -124,7 +124,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
                 onClick={() => onUpdateThuisUit('uit')}
                 className={`px-3 py-1.5 rounded-lg font-medium transition-colors text-sm ${
                   (wedstrijd.thuisUit || 'thuis') === 'uit'
-                    ? 'bg-orange-500 text-white shadow-md'
+                    ? 'bg-blue-600 text-white'
                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                 }`}
               >
@@ -134,7 +134,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
             <select
               value={wedstrijd.type || ''}
               onChange={(e) => onUpdateWedstrijdType(e.target.value as any)}
-              className="px-3 py-2 border-2 border-green-500 rounded-lg font-medium text-sm bg-white cursor-pointer"
+              className="px-3 py-2 border border-gray-300 rounded-lg font-medium text-sm bg-white cursor-pointer"
             >
               <option value="">-- Type --</option>
               <option value="competitie">🏆 Competitie</option>
@@ -150,7 +150,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
               value={wedstrijd.tegenstander || ''} 
               onChange={(e) => onUpdateTegenstander(e.target.value)} 
               placeholder="Optioneel" 
-              className="flex-1 px-3 py-2 border-2 border-gray-300 rounded-lg text-sm" 
+              className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm" 
             />
           </div>
 
@@ -164,18 +164,18 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
           )}
 
           {/* Wedstrijd Focus & Thema's */}
-          <div className="border-2 border-blue-300 bg-blue-50 rounded-lg overflow-hidden">
+          <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
             <button
               onClick={() => setNotitiesOpen(!notitiesOpen)}
-              className="w-full px-4 py-2 flex items-center justify-between hover:bg-blue-100 transition-colors bg-blue-100 font-semibold text-sm border-b-2 border-blue-300"
+              className="w-full px-4 py-2 flex items-center justify-between hover:bg-gray-50 transition-colors font-semibold text-sm"
             >
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4" />
-                <span className="text-gray-700">
-                  🎯 Wedstrijd Focus & Thema's
+                <Target className="w-4 h-4 text-gray-500" />
+                <span className="text-gray-800">
+                  Wedstrijd focus & thema's
                 </span>
                 {wedstrijd.themas && wedstrijd.themas.length > 0 && (
-                  <span className="px-2 py-0.5 bg-blue-500 text-white rounded-full text-xs font-bold">
+                  <span className="px-2 py-0.5 bg-blue-600 text-white rounded-full text-xs font-bold">
                     {wedstrijd.themas.length}
                   </span>
                 )}
@@ -188,7 +188,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
             </button>
             
             {notitiesOpen && (
-              <div className="px-4 py-3 border-t-2 border-blue-300 bg-white space-y-3">
+              <div className="px-4 py-3 border-t border-gray-200 bg-white space-y-3">
                 {/* Thema selectie */}
                 <div>
                   <p className="text-xs text-gray-600 mb-2">
@@ -254,15 +254,15 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
           </div>
 
           {/* Afwezigheid Tracking */}
-          <div className="border-2 border-orange-300 bg-orange-50 rounded-lg overflow-hidden">
+          <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
             <button
               onClick={() => setAfwezigheidOpen(!afwezigheidOpen)}
-              className="w-full px-4 py-2 flex items-center justify-between hover:bg-orange-100 transition-colors bg-orange-100 font-semibold text-sm border-b-2 border-orange-300"
+              className="w-full px-4 py-2 flex items-center justify-between hover:bg-gray-50 transition-colors font-semibold text-sm"
             >
               <div className="flex items-center gap-2">
-                <span className="text-lg">🚫</span>
-                <span className="text-gray-700">
-                  Afwezige Spelers
+                <UserX className="w-4 h-4 text-gray-500" />
+                <span className="text-gray-800">
+                  Afwezige spelers
                 </span>
                 {afwezigeVasteSpelers.length > 0 && (
                   <span className="px-2 py-0.5 bg-orange-500 text-white rounded-full text-xs font-bold">
@@ -278,7 +278,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
             </button>
             
             {afwezigheidOpen && (
-              <div className="px-4 py-3 border-t-2 border-orange-300 bg-white space-y-3">
+              <div className="px-4 py-3 border-t border-gray-200 bg-white space-y-3">
                 <p className="text-xs text-gray-600">
                   Vink aan wie er NIET is bij deze wedstrijd. Ze worden automatisch uitgefilterd bij het maken van de opstelling.
                 </p>
@@ -295,7 +295,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
                           className={`flex items-center gap-2 p-2 rounded-lg border-2 cursor-pointer transition-all ${
                             isAfwezig
                               ? 'bg-red-50 border-red-300 text-red-700'
-                              : 'bg-green-50 border-green-300 text-green-700 hover:bg-green-100'
+                              : 'bg-white border-gray-200 text-gray-800 hover:bg-gray-50'
                           }`}
                         >
                           <input
@@ -318,7 +318,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
                   <div className="border-t pt-3 mt-3">
                     <button
                       onClick={() => setGastspelersOpen(!gastspelersOpen)}
-                      className="w-full bg-orange-100 border-2 border-orange-400 hover:bg-orange-200 rounded-lg p-2 transition-colors flex items-center justify-between text-sm font-bold text-orange-700"
+                      className="w-full bg-gray-50 border border-gray-200 hover:bg-gray-100 rounded-lg p-2 transition-colors flex items-center justify-between text-sm font-bold text-gray-700"
                     >
                       <span>👤 Gastspelers ({gastSpelers.length})</span>
                       {gastspelersOpen ? (
@@ -380,7 +380,7 @@ export function WedstrijdHeader({ afwezigeInOpstelling, verwijderAfwezigeUitOpst
 
         {/* WAARSCHUWING: Afwezige spelers in opstelling */}
         {afwezigeInOpstelling.length > 0 && (
-          <div className="bg-red-50 border-2 border-red-400 rounded-lg p-4">
+          <div className="bg-red-50 border border-red-300 rounded-xl p-4">
             <div className="flex items-start gap-3">
               <span className="text-2xl">⚠️</span>
               <div className="flex-1">

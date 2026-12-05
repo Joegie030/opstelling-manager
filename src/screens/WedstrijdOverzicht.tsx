@@ -1,4 +1,4 @@
-import { Copy, Eye, Plus, Trash2, X } from 'lucide-react';
+import { Copy, Eye, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Wedstrijd } from '../types';
 import { formatDag, getTypeNaam } from '../utils/formatters';
@@ -97,10 +97,9 @@ export default function WedstrijdOverzicht({
         {wedstrijd.tegenstander || '(Tegenstander)'}
       </span>
     );
-    const cardBg = isKomend ? 'bg-blue-50 border-blue-300' : 'bg-gray-50 border-gray-300';
 
     return (
-      <div className={`${cardBg} border-2 rounded-lg p-2 sm:p-3 hover:shadow-md transition-shadow`}>
+      <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
         {/* Rij 1: Datum - Thuis/Uit (klein) */}
         <div className="flex justify-between items-center mb-1.5">
           <span className="text-xs sm:text-sm font-semibold text-gray-700">
@@ -122,18 +121,18 @@ export default function WedstrijdOverzicht({
             )}
             {isThuis ? tegenstander : eigenTeam}
           </div>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 whitespace-nowrap flex-shrink-0">
+          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 whitespace-nowrap flex-shrink-0">
             {getTypeNaam(wedstrijd.type)}
           </span>
         </div>
 
         {/* Datum of tijd is anders dan in de agenda */}
         {inAgenda && isGewijzigdInAgenda(wedstrijd, inAgenda) && (
-          <div className="mb-2 px-2 py-1.5 bg-indigo-50 border border-indigo-200 rounded-lg flex items-center justify-between gap-2 text-xs sm:text-sm text-indigo-900">
+          <div className="mb-2 px-2 py-1.5 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between gap-2 text-xs sm:text-sm text-blue-900">
             <span>🗓️ Volgens de agenda: <strong>{formatDag(inAgenda.datum)}{inAgenda.tijd && ` · ${inAgenda.tijd}`}</strong></span>
             <button
               onClick={() => onNeemAgendaOver(wedstrijd.id, inAgenda)}
-              className="px-2 py-1.5 bg-indigo-600 text-white rounded font-semibold hover:bg-indigo-700"
+              className="px-2 py-1.5 bg-blue-600 text-white rounded font-semibold hover:bg-blue-700"
             >
               Overnemen
             </button>
@@ -144,25 +143,24 @@ export default function WedstrijdOverzicht({
         <div className="flex gap-1.5">
           <button
             onClick={() => onBekijk(wedstrijd)}
-            className="flex-1 px-2 sm:px-3 py-1.5 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium text-xs transition-colors flex items-center justify-center gap-1"
+            className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold text-sm flex items-center justify-center gap-1.5"
           >
-            <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">Bekijk</span>
-            <span className="sm:hidden">Bekijk</span>
+            <Eye className="w-4 h-4" />
+            Bekijk
           </button>
           <button
             onClick={() => onKopieer(wedstrijd)}
-            className="flex-1 px-2 sm:px-3 py-1.5 sm:py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 font-medium text-xs transition-colors flex items-center justify-center gap-1"
+            className="flex-1 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-semibold text-sm flex items-center justify-center gap-1.5"
           >
-            <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">Kopieer</span>
-            <span className="sm:hidden">Kopieer</span>
+            <Copy className="w-4 h-4" />
+            Kopieer
           </button>
           <button
             onClick={() => openVerwijderModal(wedstrijd)}
-            className="px-1.5 sm:px-3 py-1.5 sm:py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 font-medium text-xs transition-colors"
+            aria-label="Verwijder wedstrijd"
+            className="px-3 py-2 bg-white border border-gray-300 text-red-600 rounded-lg hover:bg-red-50"
           >
-            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <Trash2 className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -170,20 +168,27 @@ export default function WedstrijdOverzicht({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* FILTER SECTION - COLLAPSIBLE */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h2 className="text-2xl font-bold">Wedstrijden</h2>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex-1 text-xl sm:text-2xl font-bold text-gray-900">Wedstrijden</h2>
         {/* Filter toggle button - compact */}
         <button
           onClick={() => setFilterOpen(!filterOpen)}
-          className="px-3 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-semibold rounded border border-gray-300 transition-colors flex items-center gap-1"
+          aria-expanded={filterOpen}
+          className={`px-3 py-2 text-sm font-semibold rounded-lg border flex items-center gap-1.5 ${
+            filterOpen || typeFilter !== 'all' ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-gray-300 text-gray-700'
+          }`}
         >
-          <span>🔍</span>
-          <span className="hidden sm:inline">Filter</span>
-          <span className="text-xs">{filterOpen ? '▼' : '▶'}</span>
+          <SlidersHorizontal className="w-4 h-4" />
+          Filter
+        </button>
+        <button
+          onClick={onNieuweWedstrijd}
+          className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-semibold flex items-center gap-1.5"
+        >
+          <Plus className="w-4 h-4" />
+          Nieuw
         </button>
       </div>
 
@@ -224,16 +229,6 @@ export default function WedstrijdOverzicht({
         </div>
       )}
 
-      {/* Nieuwe Wedstrijd Knop */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <button
-          onClick={onNieuweWedstrijd}
-          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium transition-colors"
-        >
-          <Plus className="w-5 h-5" />
-          Nieuwe Wedstrijd
-        </button>
-      </div>
       <AgendaOverzicht
         status={agendaStatus}
         nieuw={nieuw}
@@ -245,14 +240,13 @@ export default function WedstrijdOverzicht({
 
       {komendWedstrijden.length > 0 && (
         <div>
-          <div className="flex items-center gap-2 mb-4">
-            <span className="text-xl">📅</span>
-            <h3 className="text-xl font-bold">Komende Wedstrijden</h3>
-            <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full">
+          <div className="flex items-center gap-2 mb-2">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">Komend</h3>
+            <span className="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded-full">
               {komendWedstrijden.length}
             </span>
           </div>
-          <div className="grid gap-4 mb-8">
+          <div className="grid gap-3 lg:grid-cols-2">
             {komendWedstrijden.map((wedstrijd) => (
               <WedstrijdCard key={wedstrijd.id} wedstrijd={wedstrijd} isKomend={true} />
             ))}
@@ -263,14 +257,13 @@ export default function WedstrijdOverzicht({
       {/* GESPEELDE WEDSTRIJDEN */}
       {gespeeldeWedstrijden.length > 0 && (
         <div>
-          <div className="flex items-center gap-2 mb-4">
-            <span className="text-xl">🏁</span>
-            <h3 className="text-xl font-bold">Gespeelde Wedstrijden</h3>
-            <span className="bg-gray-200 text-gray-800 text-xs font-bold px-3 py-1 rounded-full">
+          <div className="flex items-center gap-2 mb-2">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">Gespeeld</h3>
+            <span className="bg-gray-200 text-gray-700 text-xs font-bold px-2 py-0.5 rounded-full">
               {gespeeldeWedstrijden.length}
             </span>
           </div>
-          <div className="grid gap-4">
+          <div className="grid gap-3 lg:grid-cols-2">
             {gespeeldeWedstrijden.map((wedstrijd) => (
               <WedstrijdCard key={wedstrijd.id} wedstrijd={wedstrijd} isKomend={false} />
             ))}

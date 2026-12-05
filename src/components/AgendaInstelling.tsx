@@ -48,7 +48,7 @@ export default function AgendaInstelling({ gekoppeld, agenda, status, onBewaar }
       <label htmlFor="agendalink" className="block text-sm font-semibold text-gray-700 mb-2">Wedstrijdagenda</label>
 
       {gekoppeld && !wijzigen ? (
-        <div className="bg-white border-2 border-blue-300 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div className="bg-white border border-gray-300 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className={status === 'ok' || status === 'laden' ? 'text-gray-800' : 'text-red-700'}>
             {status === 'laden' && 'Agenda ophalen…'}
             {status === 'ok' && `✓ Gekoppeld${agenda?.naam ? `: ${agenda.naam}` : ''} (${aantal} ${aantal === 1 ? 'afspraak' : 'afspraken'})`}
@@ -74,7 +74,7 @@ export default function AgendaInstelling({ gekoppeld, agenda, status, onBewaar }
               value={invoer}
               onChange={e => { setInvoer(e.target.value); setFout(''); }}
               placeholder="Plak hier de agendalink (iCal)"
-              className="flex-1 min-w-0 px-4 py-2 border-2 border-blue-300 rounded-lg font-medium focus:outline-none focus:border-blue-600"
+              className="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-lg font-medium focus:outline-none focus:border-blue-600"
             />
             <button
               onClick={koppel}

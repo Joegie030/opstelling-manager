@@ -223,7 +223,7 @@ export default function KwartVeld({
       value={formatie}
       onChange={e => { setKeuze(null); onUpdateKwartFormatie(kwartIndex, e.target.value as FormatieId); }}
       aria-label={`Formatie kwart ${kwart.nummer}`}
-      className="min-w-0 px-2 py-2 bg-white border border-green-400 text-green-900 text-sm rounded-lg font-semibold cursor-pointer"
+      className="min-w-0 px-2 py-2 bg-white border border-gray-300 text-gray-900 text-sm rounded-lg font-semibold cursor-pointer"
     >
       {getFormatiesVoorVeld(getVeldType(formatie)).map(f => (
         <option key={f} value={f}>{getFormatieNaam(f)}</option>
@@ -234,9 +234,9 @@ export default function KwartVeld({
   return (
     <div ref={bovenkant} className="scroll-mt-20 sm:scroll-mt-32">
       {/* KLOK */}
-      <div className="bg-green-100 border-b-2 border-green-400 px-3 sm:px-4 py-2 min-h-[3.5rem] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-gray-50 border-b border-gray-200 px-3 sm:px-4 py-2 min-h-[3.5rem] flex flex-wrap items-center justify-between gap-2">
         {gestart && !afgelopen ? (
-          <div className="flex items-baseline gap-1 text-green-900 whitespace-nowrap">
+          <div className="flex items-baseline gap-1 text-gray-900 whitespace-nowrap">
             <span
               role="timer"
               aria-label="Klok"
@@ -249,7 +249,7 @@ export default function KwartVeld({
         ) : !gestart ? (
           formatieKeuze
         ) : (
-          <h3 className="font-bold text-sm sm:text-base text-green-900">
+          <h3 className="font-bold text-sm sm:text-base text-gray-900">
             Kwart {kwart.nummer} ({formatMin(kwart.minuten)} min) · afgelopen
           </h3>
         )}
@@ -275,7 +275,7 @@ export default function KwartVeld({
             ) : loopt ? (
               <button
                 onClick={() => onPasWedstrijdAan(w => pauzeerKlok(w, kwartIndex, Date.now()))}
-                className={`${knop} bg-white border border-green-600 text-green-800`}
+                className={`${knop} bg-white border border-gray-300 text-gray-800`}
               >
                 <Pause className="w-4 h-4" />Pauze
               </button>
@@ -379,9 +379,9 @@ export default function KwartVeld({
 
         {/* WISSELS */}
         {gedaan.length + gepland.length + onvolledig.length > 0 && (
-          <div className="border border-orange-300 rounded-lg bg-orange-50 px-3 py-2 text-sm">
+          <div className="border border-gray-200 rounded-xl bg-white px-3 py-2 text-sm">
             <h4 className="font-semibold">Wissels kwart {kwart.nummer}</h4>
-            <ul className="divide-y divide-orange-200">
+            <ul className="divide-y divide-gray-200">
               {gepland.map(w => (
                 <li key={w.id} className="py-1.5 flex items-center justify-between gap-2">
                   <span>
@@ -434,13 +434,13 @@ export default function KwartVeld({
 
         {gestart && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <div role="group" aria-label="Welke opstelling" className="flex rounded-lg border border-green-400 overflow-hidden">
+            <div role="group" aria-label="Welke opstelling" className="flex rounded-lg border border-gray-300 overflow-hidden">
               {[true, false].map(begin => (
                 <button
                   key={String(begin)}
                   onClick={() => { setBekijkBegin(begin); setKeuze(null); setActie(null); }}
                   aria-pressed={bekijkBegin === begin}
-                  className={`px-3 py-1.5 font-semibold ${bekijkBegin === begin ? 'bg-green-600 text-white' : 'bg-white text-green-900'}`}
+                  className={`px-3 py-1.5 font-semibold ${bekijkBegin === begin ? 'bg-blue-600 text-white' : 'bg-white text-gray-800'}`}
                 >
                   {begin ? 'Begin' : afgelopen ? 'Einde' : 'Nu'}
                 </button>

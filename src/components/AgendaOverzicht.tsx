@@ -23,14 +23,14 @@ export default function AgendaOverzicht({ status, nieuw, nietsHerkend, teamNaam,
   const zichtbaar = toonAlles ? nieuw : nieuw.slice(0, EERST_TONEN);
 
   return (
-    <section aria-label="Gepland volgens agenda" className="border-2 border-dashed border-indigo-300 rounded-lg p-3 bg-white">
+    <section aria-label="Gepland volgens agenda" className="border border-gray-200 rounded-xl p-3 bg-white shadow-sm">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-bold">🗓️ Gepland volgens agenda</h3>
+        <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">Gepland volgens agenda</h3>
         <button
           onClick={onVernieuw}
           disabled={status === 'laden'}
           aria-label="Agenda vernieuwen"
-          className="p-2 text-indigo-700 rounded-lg hover:bg-indigo-50 disabled:opacity-50"
+          className="p-2 text-blue-700 rounded-lg hover:bg-blue-50 disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${status === 'laden' ? 'animate-spin' : ''}`} />
         </button>
@@ -62,7 +62,7 @@ export default function AgendaOverzicht({ status, nieuw, nietsHerkend, teamNaam,
             </div>
             <button
               onClick={() => onMaakWedstrijd(g)}
-              className="flex-shrink-0 px-3 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700"
+              className="flex-shrink-0 px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700"
             >
               Maak wedstrijd
             </button>
@@ -70,7 +70,7 @@ export default function AgendaOverzicht({ status, nieuw, nietsHerkend, teamNaam,
         ))}
       </ul>
       {nieuw.length > EERST_TONEN && (
-        <button onClick={() => setToonAlles(!toonAlles)} className="w-full py-1 text-sm font-semibold text-indigo-700">
+        <button onClick={() => setToonAlles(!toonAlles)} className="w-full py-1 text-sm font-semibold text-blue-700">
           {toonAlles ? 'Toon minder' : `Toon alle ${nieuw.length}`}
         </button>
       )}

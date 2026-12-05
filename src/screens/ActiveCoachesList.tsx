@@ -60,7 +60,7 @@ export default function ActiveCoachesList({
   if (isLoading) {
     return (
       <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-        <h3 className="text-lg font-bold text-gray-800 mb-4">👥 Actieve Coaches</h3>
+        <h3 className="text-lg font-bold text-gray-800 mb-4">Actieve Coaches</h3>
         <div className="flex items-center justify-center py-8">
           <Loader className="w-6 h-6 animate-spin text-blue-600" />
           <span className="ml-2 text-gray-600">Laden...</span>
@@ -72,7 +72,7 @@ export default function ActiveCoachesList({
   if (coaches.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-        <h3 className="text-lg font-bold text-gray-800 mb-4">👥 Actieve Coaches</h3>
+        <h3 className="text-lg font-bold text-gray-800 mb-4">Actieve Coaches</h3>
         <div className="text-center py-8">
           <p className="text-gray-600">Geen actieve coaches in dit team</p>
           <p className="text-gray-500 text-sm">Nodig een coach uit via het formulier hierboven</p>
@@ -83,7 +83,7 @@ export default function ActiveCoachesList({
 
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-      <h3 className="text-lg font-bold text-gray-800 mb-4">👥 Actieve Coaches ({coaches.length})</h3>
+      <h3 className="text-lg font-bold text-gray-800 mb-4">Actieve Coaches ({coaches.length})</h3>
 
       {error && (
         <div className="bg-red-50 border-l-4 border-red-600 p-3 rounded mb-4">

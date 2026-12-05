@@ -28,7 +28,7 @@ export default function KwartObservaties({ kwart, onUpdateObservaties, onUpdateA
               onClick={() => tik(g.id)}
               aria-pressed={gekozen.includes(g.id)}
               className={`py-2 rounded-lg border-2 text-xs font-semibold ${
-                gekozen.includes(g.id) ? 'border-purple-600 bg-purple-100 text-purple-800' : UIT
+                gekozen.includes(g.id) ? 'border-blue-600 bg-blue-50 text-blue-800' : UIT
               }`}
             >
               <span className="block text-2xl leading-tight" aria-hidden="true">{g.emoji}</span>
@@ -65,7 +65,7 @@ export default function KwartObservaties({ kwart, onUpdateObservaties, onUpdateA
           onChange={e => onUpdateAantekeningen(e.target.value)}
           rows={2}
           placeholder="Wat wil je onthouden van dit kwart?"
-          className="mt-2 w-full px-3 py-2 border-2 border-gray-300 rounded-lg text-base font-normal"
+          className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg text-base font-normal"
         />
       </label>
     </div>
