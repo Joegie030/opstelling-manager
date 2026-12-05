@@ -163,11 +163,11 @@ export function WedstrijdSamenvatting() {
 
   return (
     <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
-      <div className="border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-2">
-        <h2 className="text-lg sm:text-xl font-bold text-gray-900">Wedstrijdsamenvatting</h2>
+      <div className="border-b border-gray-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="min-w-0 break-words text-lg sm:text-xl font-bold text-gray-900">Wedstrijdsamenvatting</h2>
         <button
           onClick={() => setDelenOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5a] text-white text-sm font-semibold"
+          className="shrink-0 ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5a] text-white text-sm font-semibold"
         >
           <Share2 className="w-4 h-4" /> Delen
         </button>
