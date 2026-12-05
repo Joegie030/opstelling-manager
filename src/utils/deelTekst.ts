@@ -45,7 +45,8 @@ export function maakDeelTekst(
   const tegenstander = wedstrijd.tegenstander || 'Tegenstander';
   const [thuis, uit] = wedstrijd.thuisUit === 'uit' ? [tegenstander, teamNaam] : [teamNaam, tegenstander];
   const uitslag = getUitslag(wedstrijd);
-  regels.push('⚽ ' + (uitslag ? `*${thuis} ${uitslag.tekst.replace(' – ', '-')} ${uit}*` : `*${thuis} - ${uit}*`));
+  // Uitslag op een eigen regel: teamnamen bevatten vaak zelf cijfers (bijv. "JO11-3")
+  regels.push(`⚽ *${thuis} – ${uit}*`);
 
   const datum = formatDag(wedstrijd.datum) || wedstrijd.datum;
   const resultaat = !uitslag
@@ -57,7 +58,8 @@ export function maakDeelTekst(
         : uitslag.eigen < uitslag.tegen
           ? 'Verloren'
           : 'Gelijkspel';
-  regels.push(`📅 ${datum}${wedstrijd.tijd ? ` · ${wedstrijd.tijd}` : ''} · ${resultaat}`);
+  regels.push(uitslag ? `🏆 *${uitslag.tekst.replace(' – ', '-')}* · ${resultaat}` : `⏳ ${resultaat}`);
+  regels.push(`📅 ${datum}${wedstrijd.tijd ? ` · ${wedstrijd.tijd}` : ''}`);
 
   if (aan('verloop')) {
     const tegenstanderNaam = wedstrijd.tegenstander || 'Tegenstander';
