@@ -75,14 +75,31 @@ export function getPositieProfielen(gespeeld: Wedstrijd[]) {
     });
   });
 
+  // Hoe ver een linie van een andere ligt: achter - midden - voor
+  const LINIE_NR: Record<Linie, number> = { K: -1, A: 0, M: 1, V: 2 };
+  const LINIE_GEWICHT = [0.5, 0.15, 0];  // Zelfde linie, ernaast, verder weg
+  const VERSCHUIF_STRAF = 1;
+
   const score = (spelerId: string, positie: string): number => {
     const p = profielen[spelerId];
     if (!p || p.totaal === 0) return 0;
-    return (
-      (p.posities[positie] || 0) / p.totaal +
-      (0.5 * (p.linies[getLinie(positie)] || 0)) / p.totaal +
-      (0.25 * (p.kanten[getKant(positie)] || 0)) / p.totaal
-    );
+    const linie = LINIE_NR[getLinie(positie)];
+    const kant = getKant(positie);
+    let som = (p.posities[positie] || 0) / p.totaal;
+    // Per linie waar de speler stond: dichtbij telt mee, de andere kant van het veld niet
+    Object.entries(p.linies).forEach(([l, m]) => {
+      som += ((LINIE_GEWICHT[Math.abs(LINIE_NR[l as Linie] - linie)] ?? 0) * m) / p.totaal;
+    });
+    // Dezelfde kant telt alleen in de eigen of een aangrenzende linie: een spits hoort niet centraal achter
+    Object.entries(p.posities).forEach(([pos, m]) => {
+      if (getKant(pos) === kant && Math.abs(LINIE_NR[getLinie(pos)] - linie) <= 1) som += (0.15 * m) / p.totaal;
+    });
+    // Strafpunt voor verschuiven, in het kwadraat: liever twee spelers een linie opschuiven
+    // dan één speler naar de andere kant van het veld
+    Object.entries(p.linies).forEach(([l, m]) => {
+      som -= (VERSCHUIF_STRAF * (LINIE_NR[l as Linie] - linie) ** 2 * m) / p.totaal;
+    });
+    return som;
   };
   const meestePositie = (spelerId: string): string | null => {
     const p = profielen[spelerId];
@@ -230,7 +247,7 @@ export function maakAutoOpstelling({
   // 3. Posities
   const veldPosities = posities.filter(p => !opstelling[p]);
   const ruisPerPaar: Record<string, number> = {};
-  const score = (id: string, p: string) => positieScore(id, p) + (variant > 0 ? (ruisPerPaar[`${id}/${p}`] ??= toeval() * 0.4) : 0);
+  const score = (id: string, p: string) => positieScore(id, p) + (variant > 0 ? (ruisPerPaar[`${id}/${p}`] ??= toeval() * 0.15) : 0);
   Object.assign(opstelling, verdeel(spelen, veldPosities, score));
   spelen.forEach(id => {
     const positie = Object.keys(opstelling).find(p => opstelling[p] === id)!;
