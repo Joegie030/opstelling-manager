@@ -18,6 +18,7 @@ import {
   wisKlok
 } from '../utils/klok';
 import { formatMin, getWisselMinuut } from '../utils/speeltijd';
+import { isGespeeld } from '../utils/uitslag';
 import { maakAutoOpstelling, pasAutoOpstellingToe } from '../utils/autoOpstelling';
 import { useAutoMetWissels } from '../hooks/useAutoMetWissels';
 import {
@@ -90,6 +91,8 @@ export default function KwartVeld({
   const klokMinuten = getKlokMinuten(kwart, nu);
   const isLaatste = kwartIndex === wedstrijd.kwarten.length - 1;
   const toontBegin = !gestart || bekijkBegin;
+  // Een wedstrijd van een eerdere dag start je niet meer met de klok
+  const kanStarten = gestart || !isGespeeld(wedstrijd);
 
   const klokTikt = loopt && !afgelopen;
   useEffect(() => {
@@ -299,7 +302,7 @@ export default function KwartVeld({
           </h3>
         )}
 
-        {!afgelopen && (
+        {!afgelopen && kanStarten && (
           <div className="flex items-center gap-1.5">
             {gestart && (
               <>
