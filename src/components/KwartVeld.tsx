@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Flag, Pause, Play, Trash2, X } from 'lucide-react';
+import { Flag, Pause, Play, Shuffle, Sparkles, Trash2, X } from 'lucide-react';
 import { FormatieId, Kwart, Speler, Wedstrijd } from '../types';
 import VoetbalVeld from './VoetbalVeld';
 import { getFormatieNaam } from '../utils/formatters';
@@ -18,6 +18,7 @@ import {
   wisKlok
 } from '../utils/klok';
 import { formatMin, getWisselMinuut } from '../utils/speeltijd';
+import { maakAutoOpstelling, pasAutoOpstellingToe } from '../utils/autoOpstelling';
 import {
   getGespeeldeMinuten,
   speelKwart,
@@ -30,6 +31,9 @@ interface Props {
   wedstrijd: Wedstrijd;
   kwartIndex: number;
   spelers: Speler[];
+  /** Alle wedstrijden van het team, voor de automatische opstelling. */
+  wedstrijden?: Wedstrijd[];
+  vasteKeeperId?: number;
   onPasWedstrijdAan: (wijzig: (w: Wedstrijd) => Wedstrijd) => void;
   onUpdateKwartFormatie: (kwartIndex: number, formatie: FormatieId) => void;
   onKiesUitLijst: (positie: string) => void;
@@ -60,6 +64,8 @@ export default function KwartVeld({
   wedstrijd,
   kwartIndex,
   spelers,
+  wedstrijden = [],
+  vasteKeeperId,
   onPasWedstrijdAan,
   onUpdateKwartFormatie,
   onKiesUitLijst,
@@ -70,6 +76,8 @@ export default function KwartVeld({
   const [keuze, setKeuze] = useState<Keuze | null>(null);
   const [actie, setActie] = useState<Actie | null>(null);
   const [bekijkBegin, setBekijkBegin] = useState(false);
+  const [auto, setAuto] = useState<{ vast: Record<string, string>; variant: number; opstelling: Record<string, string>; uitleg: string[] } | null>(null);
+  const [metWissels, setMetWissels] = useState(() => localStorage.getItem('autoMetWissels') === 'ja');
   const [, tikKlok] = useState(0);
   const bovenkant = useRef<HTMLDivElement>(null);
 
@@ -126,6 +134,48 @@ export default function KwartVeld({
     pasKwartAan(na);
     setActie({ tekst, voor: kwart, na, halverwege });
     setKeuze(null);
+  };
+
+  // Automatisch invullen: plekken die de coach al vulde blijven staan. Nog eens drukken geeft een andere suggestie.
+  const autoActief = auto && kwart.opstelling === auto.opstelling ? auto : null;
+  const gevuld = Object.values(kwart.opstelling).filter(Boolean).length;
+  const posities = Object.keys(kwart.opstelling).length;
+  const autoTekst = autoActief
+    ? 'Andere suggestie'
+    : gevuld > 0 && gevuld < posities
+    ? 'Vul lege plekken aan'
+    : gevuld === posities && posities > 0
+    ? 'Opnieuw automatisch'
+    : 'Automatisch invullen';
+
+  const vulAutomatisch = (wissels = metWissels) => {
+    const vast = autoActief
+      ? autoActief.vast
+      : gevuld < posities
+      ? Object.fromEntries(Object.entries(kwart.opstelling).filter(([, id]) => id))
+      : {};
+    const variant = autoActief ? autoActief.variant + 1 : 0;
+    const resultaat = maakAutoOpstelling({
+      wedstrijd, kwartIndex, spelers, wedstrijden, vasteKeeperId, vast, metWissels: wissels, variant
+    });
+    const na = pasAutoOpstellingToe(kwart, resultaat);
+    doe(na, variant > 0 ? 'Andere suggestie' : 'Automatisch ingevuld');
+    setAuto({ vast, variant, opstelling: na.opstelling, uitleg: resultaat.uitleg });
+  };
+
+  const wisselMetWissels = () => {
+    const nieuw = !metWissels;
+    setMetWissels(nieuw);
+    localStorage.setItem('autoMetWissels', nieuw ? 'ja' : 'nee');
+    // Is de opstelling net automatisch gemaakt, dan meteen opnieuw met dezelfde variant
+    if (autoActief) {
+      const resultaat = maakAutoOpstelling({
+        wedstrijd, kwartIndex, spelers, wedstrijden, vasteKeeperId, vast: autoActief.vast, metWissels: nieuw, variant: autoActief.variant
+      });
+      const na = pasAutoOpstellingToe(kwart, resultaat);
+      doe(na, nieuw ? 'Met wissels halverwege' : 'Zonder wissels');
+      setAuto({ ...autoActief, opstelling: na.opstelling, uitleg: resultaat.uitleg });
+    }
   };
 
   const wisselMinuut = () =>
@@ -344,6 +394,28 @@ export default function KwartVeld({
             </div>
           )}
         </div>
+
+        {!gestart && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <button
+              onClick={() => vulAutomatisch()}
+              className={`${knop} bg-purple-600 text-white hover:bg-purple-700`}
+              title="Op basis van speelminuten in deze wedstrijd en de posities waar spelers het meest stonden"
+            >
+              {autoActief ? <Shuffle className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+              {autoTekst}
+            </button>
+            <label className="flex items-center gap-1.5 text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={metWissels} onChange={wisselMetWissels} className="w-4 h-4" />
+              wissels halverwege
+            </label>
+            {autoActief && autoActief.uitleg.length > 0 && (
+              <ul className="w-full px-3 py-2 rounded-lg bg-purple-50 text-purple-900 text-xs space-y-0.5">
+                {autoActief.uitleg.map(regel => <li key={regel}>{regel}</li>)}
+              </ul>
+            )}
+          </div>
+        )}
 
         <VoetbalVeld
           formatie={formatie}
