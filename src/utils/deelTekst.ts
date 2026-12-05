@@ -3,6 +3,7 @@ import { formatDag } from './formatters';
 import { getUitslag, isGespeeld } from './uitslag';
 import { telEvaluatie } from './observaties';
 import { speelKwart } from './wissels';
+import { getWedstrijdminuut } from './klok';
 
 export type DeelOnderdeel = 'doelpunten' | 'kwarten' | 'terugblik' | 'themas' | 'speeltijd' | 'opmerkingen';
 
@@ -73,11 +74,11 @@ export function maakDeelTekst(
   if (aan('kwarten')) {
     blok(
       'Per kwart',
-      wedstrijd.kwarten.map(kwart => {
+      wedstrijd.kwarten.map((kwart, idx) => {
         const doelpunten = kwart.doelpunten || [];
         const eigen = doelpunten.filter(d => d.type === 'eigen');
         const gevoel = GEVOEL_BIJ_KWART.find(g => kwart.observaties?.includes(g.id));
-        const makers = eigen.map(d => naamVan(spelers, d.spelerId) + (d.minuut ? ` ${d.minuut}'` : ''));
+        const makers = eigen.map(d => naamVan(spelers, d.spelerId) + (d.minuut ? ` ${getWedstrijdminuut(wedstrijd, idx, d.minuut)}'` : ''));
         return [
           `Kwart ${kwart.nummer}: ${stand(wedstrijd, eigen.length, doelpunten.length - eigen.length)}`,
           gevoel && `${gevoel.emoji} ${gevoel.label}`,

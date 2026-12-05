@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Plus, Trash2, X } from 'lucide-react';
 import { Doelpunt, Speler, Wedstrijd } from '../types';
-import { getSpeelminuut } from '../utils/klok';
+import { getSpeelminuut, getWedstrijdminuut } from '../utils/klok';
 import { getUitslag } from '../utils/uitslag';
 import { speelKwart } from '../utils/wissels';
 
@@ -45,7 +45,7 @@ export default function Doelpunten({ kwartIndex, wedstrijd, spelers, onVoegDoelp
     (d.type === 'tegenstander'
       ? 'Tegendoelpunt'
       : `Doelpunt ${spelers.find(s => s.id === d.spelerId)?.naam ?? '(speler onbekend)'}`) +
-    (d.minuut ? ` (${d.minuut}')` : '');
+    (d.minuut ? ` (${getWedstrijdminuut(wedstrijd, kwartIndex, d.minuut)}')` : '');
 
   return (
     <div className="border border-gray-200 bg-gray-50 rounded-xl p-2 text-sm">

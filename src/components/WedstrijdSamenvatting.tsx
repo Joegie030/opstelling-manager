@@ -7,6 +7,7 @@ import WedstrijdVerloop from './WedstrijdVerloop';
 import WedstrijdTerugblik from './WedstrijdTerugblik';
 import WedstrijdDelen from './WedstrijdDelen';
 import { getKeepers, speelKwart } from '../utils/wissels';
+import { getWedstrijdminuut } from '../utils/klok';
 
 export function WedstrijdSamenvatting() {
   const [sections, setSections] = useState({
@@ -270,7 +271,7 @@ export function WedstrijdSamenvatting() {
                 
                 const makers = (kwart.doelpunten || [])
                   .filter(d => d.type === 'eigen')
-                  .map(d => (spelers.find(s => s.id === d.spelerId)?.naam ?? 'Onbekend') + (d.minuut ? ` (${d.minuut}')` : ''));
+                  .map(d => (spelers.find(s => s.id === d.spelerId)?.naam ?? 'Onbekend') + (d.minuut ? ` (${getWedstrijdminuut(wedstrijd, idx, d.minuut)}')` : ''));
 
                 const gevoel = GEVOEL_BIJ_KWART.find(g => kwart.observaties?.includes(g.id));
                 const observaties = (['goed', 'beter'] as const).flatMap(soort =>

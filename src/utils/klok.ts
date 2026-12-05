@@ -90,3 +90,13 @@ export function formatKlok(minuten: number): string {
   const seconden = Math.floor(Math.round(minuten * MINUUT) / 1000);
   return `${Math.floor(seconden / 60)}:${String(seconden % 60).padStart(2, '0')}`;
 }
+
+/**
+ * Minuut in de hele wedstrijd, zoals op tv: de minuten van de eerdere kwarten
+ * tellen mee. Minuut 6 van kwart 4 met kwarten van 15 minuten is dus 51'.
+ */
+export function getWedstrijdminuut(wedstrijd: Wedstrijd, kwartIndex: number, minuut: number): number {
+  const eerder = wedstrijd.kwarten.slice(0, kwartIndex).reduce((som, k) => som + k.minuten, 0);
+  // Minuut 1 is de eerste minuut na de start, ook als een kwart op een halve minuut eindigt
+  return Math.floor(eerder + minuut - 1) + 1;
+}

@@ -1,5 +1,6 @@
 import { Doelpunt, Speler, Wedstrijd } from '../types';
 import { isGespeeld } from '../utils/uitslag';
+import { getWedstrijdminuut } from '../utils/klok';
 
 type Regel =
   | { soort: 'markering'; tekst: string }
@@ -48,7 +49,7 @@ export default function WedstrijdVerloop({
         soort: 'doelpunt',
         links: (d.type === 'eigen') === isThuis,
         naam: omschrijf(d),
-        minuut: d.minuut,
+        minuut: d.minuut ? getWedstrijdminuut(wedstrijd, i, d.minuut) : undefined,
         stand: isThuis ? `${eigen}-${tegen}` : `${tegen}-${eigen}`
       });
     });
