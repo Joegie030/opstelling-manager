@@ -91,7 +91,7 @@ export default function KwartVeld({
   const klokMinuten = getKlokMinuten(kwart, nu);
   const isLaatste = kwartIndex === wedstrijd.kwarten.length - 1;
   const toontBegin = !gestart || bekijkBegin;
-  // Een wedstrijd van een eerdere dag start je niet meer met de klok
+  // Een gespeelde wedstrijd start je niet meer met de klok en vul je niet meer automatisch in
   const kanStarten = gestart || !isGespeeld(wedstrijd);
 
   const klokTikt = loopt && !afgelopen;
@@ -286,6 +286,7 @@ export default function KwartVeld({
         ) : !gestart ? (
           <div className="flex flex-1 items-center gap-1.5 min-w-0">
             {formatieKeuze}
+            {kanStarten && (
             <button
               onClick={vulAutomatisch}
               title={autoTitel}
@@ -295,6 +296,7 @@ export default function KwartVeld({
               {autoActief ? <Shuffle className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
               <span className="hidden sm:inline">{autoActief ? 'Anders' : 'Auto'}</span>
             </button>
+            )}
           </div>
         ) : (
           <h3 className="font-bold text-sm sm:text-base text-gray-900">
