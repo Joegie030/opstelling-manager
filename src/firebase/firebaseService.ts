@@ -4,6 +4,7 @@ import {
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
   signOut,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   setPersistence,
   browserLocalPersistence
@@ -168,6 +169,11 @@ export const loginCoach = async (email: string, password: string): Promise<Coach
 
 export const saveStandaardTeam = async (uid: string, teamId: string): Promise<void> => {
   await updateDoc(doc(db, 'coaches', uid), { standaardTeamId: teamId });
+};
+
+export const resetWachtwoord = async (email: string): Promise<void> => {
+  auth.languageCode = 'nl';
+  await sendPasswordResetEmail(auth, email);
 };
 
 export const logoutCoach = async (): Promise<void> => {
