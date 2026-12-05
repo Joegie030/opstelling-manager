@@ -10,7 +10,7 @@ export type DeelOnderdeel = 'verloop' | 'doelpunten' | 'kwarten' | 'terugblik' |
 
 export const DEEL_ONDERDELEN: { id: DeelOnderdeel; label: string; standaard: boolean }[] = [
   { id: 'verloop', label: 'Wedstrijdverloop', standaard: true },
-  { id: 'doelpunten', label: 'Doelpuntenmakers', standaard: true },
+  { id: 'doelpunten', label: 'Doelpuntenmakers', standaard: false },
   { id: 'kwarten', label: 'Stand en gevoel per kwart', standaard: false },
   { id: 'terugblik', label: 'Terugblik (goed / kan beter)', standaard: true },
   { id: 'themas', label: "Thema's", standaard: false },
