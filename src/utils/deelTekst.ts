@@ -4,10 +4,12 @@ import { getUitslag, isGespeeld } from './uitslag';
 import { telEvaluatie } from './observaties';
 import { speelKwart } from './wissels';
 import { getWedstrijdminuut } from './klok';
+import { getVerloop } from './verloop';
 
-export type DeelOnderdeel = 'doelpunten' | 'kwarten' | 'terugblik' | 'themas' | 'speeltijd' | 'opmerkingen';
+export type DeelOnderdeel = 'verloop' | 'doelpunten' | 'kwarten' | 'terugblik' | 'themas' | 'speeltijd' | 'opmerkingen';
 
 export const DEEL_ONDERDELEN: { id: DeelOnderdeel; label: string; standaard: boolean }[] = [
+  { id: 'verloop', label: 'Wedstrijdverloop', standaard: true },
   { id: 'doelpunten', label: 'Doelpuntenmakers', standaard: true },
   { id: 'kwarten', label: 'Stand en gevoel per kwart', standaard: false },
   { id: 'terugblik', label: 'Terugblik (goed / kan beter)', standaard: true },
@@ -56,6 +58,33 @@ export function maakDeelTekst(
           ? 'Verloren'
           : 'Gelijkspel';
   regels.push(`📅 ${datum}${wedstrijd.tijd ? ` · ${wedstrijd.tijd}` : ''} · ${resultaat}`);
+
+  if (aan('verloop')) {
+    const tegenstanderNaam = wedstrijd.tegenstander || 'Tegenstander';
+    const momenten = getVerloop(wedstrijd);
+    // Zonder doelpunten valt er niets te vertellen
+    if (momenten.some(m => m.soort === 'doelpunt')) {
+      blok(
+        'Verloop',
+        momenten.map(m => {
+          switch (m.soort) {
+            case 'start':
+              return '▶️ Aftrap';
+            case 'kwart':
+              return `⏱️ _Kwart ${m.nummer}_`;
+            case 'einde':
+              return `🏁 Eindstand ${uitslag?.tekst.replace(' – ', '-') ?? ''}`;
+            case 'doelpunt': {
+              const minuut = m.minuut ? `${m.minuut}' ` : '';
+              return m.doelpunt.type === 'eigen'
+                ? `⚽ ${minuut}*${m.stand}* ${naamVan(spelers, m.doelpunt.spelerId)}`
+                : `🥅 ${minuut}*${m.stand}* ${tegenstanderNaam}`;
+            }
+          }
+        })
+      );
+    }
+  }
 
   if (aan('doelpunten')) {
     const tellers = new Map<string, number>();
