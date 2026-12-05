@@ -32,11 +32,13 @@ export default function WedstrijdDelen({ wedstrijd, teamNaam, spelers, onSluit }
     } else {
       window.open(`https://web.whatsapp.com/send?text=${bericht}`, '_blank', 'noopener');
     }
+    onSluit();
   };
 
   const deel = async () => {
     try {
       await navigator.share({ text: tekst });
+      onSluit();
     } catch {
       // Geannuleerd door de gebruiker: niets te doen
     }
@@ -46,7 +48,7 @@ export default function WedstrijdDelen({ wedstrijd, teamNaam, spelers, onSluit }
     try {
       await navigator.clipboard.writeText(tekst);
       setGekopieerd(true);
-      setTimeout(() => setGekopieerd(false), 2000);
+      setTimeout(onSluit, 1000);
     } catch {
       alert('Kopiëren lukte niet. Selecteer de tekst in het voorbeeld en kopieer die zelf.');
     }
