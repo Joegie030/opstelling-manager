@@ -22,6 +22,22 @@ export default function AgendaOverzicht({ status, nieuw, nietsHerkend, teamNaam,
 
   const zichtbaar = toonAlles ? nieuw : nieuw.slice(0, EERST_TONEN);
 
+  // Niets nieuws: één smalle regel in plaats van een heel blok
+  if (status === 'ok' && nieuw.length === 0 && !nietsHerkend) {
+    return (
+      <div className="flex items-center justify-between gap-2 px-1 -my-2 text-sm text-gray-500">
+        <span>🗓️ Agenda: geen nieuwe wedstrijden</span>
+        <button
+          onClick={onVernieuw}
+          aria-label="Agenda vernieuwen"
+          className="p-2 text-blue-700 rounded-lg hover:bg-blue-50"
+        >
+          <RefreshCw className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <section aria-label="Gepland volgens agenda" className="border border-gray-200 rounded-xl p-3 bg-white shadow-sm">
       <div className="flex items-center justify-between gap-2">

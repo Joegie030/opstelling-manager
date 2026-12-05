@@ -1,4 +1,4 @@
-import { Copy, Eye, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Copy, MoreVertical, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Wedstrijd } from '../types';
 import { formatDag, getTypeNaam } from '../utils/formatters';
@@ -48,6 +48,7 @@ export default function WedstrijdOverzicht({
   // Filter state
   const [typeFilter, setTypeFilter] = useState<'all' | 'competitie' | 'oefenwedstrijd'>('all');
   const [filterOpen, setFilterOpen] = useState(false);
+  const [menuVoor, setMenuVoor] = useState<number | null>(null);
 
   // Filter wedstrijden op type
   const gefilterdWedstrijden = wedstrijden.filter(w => {
@@ -59,9 +60,14 @@ export default function WedstrijdOverzicht({
     .filter(w => !isGespeeld(w))
     .sort((a, b) => opMoment(a).localeCompare(opMoment(b)));
 
-  const gespeeldeWedstrijden = gefilterdWedstrijden
+  // Voorbij, maar zonder tegenstander en zonder uitslag: nooit goed ingevuld
+  const isConcept = (w: Wedstrijd) => !w.tegenstander?.trim() && !getUitslag(w);
+
+  const gespeeld = gefilterdWedstrijden
     .filter(w => isGespeeld(w))
     .sort((a, b) => opMoment(b).localeCompare(opMoment(a)));
+  const conceptWedstrijden = gespeeld.filter(isConcept);
+  const gespeeldeWedstrijden = gespeeld.filter(w => !isConcept(w));
 
   const { nieuw, bijWedstrijd } = koppelAgenda(gepland, wedstrijden);
 
@@ -80,55 +86,101 @@ export default function WedstrijdOverzicht({
     }
   };
 
-  const WedstrijdCard = ({ wedstrijd, isKomend }: { wedstrijd: Wedstrijd; isKomend: boolean }) => {
+  const WedstrijdCard = ({ wedstrijd, isConcept = false }: { wedstrijd: Wedstrijd; isConcept?: boolean }) => {
     const isThuis = wedstrijd.thuisUit !== 'uit';
     const uitslag = getUitslag(wedstrijd);
     const inAgenda = bijWedstrijd.get(wedstrijd.id);
-    const uitslagKleur =
-      !uitslag || uitslag.eigen === uitslag.tegen
-        ? 'bg-gray-600'
-        : uitslag.eigen > uitslag.tegen
-        ? 'bg-green-600'
-        : 'bg-red-600';
+    const menuOpen = menuVoor === wedstrijd.id;
+    const resultaat = !uitslag ? null : uitslag.eigen > uitslag.tegen ? 'W' : uitslag.eigen < uitslag.tegen ? 'V' : 'G';
+    const uitslagKleur = resultaat === 'W' ? 'bg-green-600' : resultaat === 'V' ? 'bg-red-600' : 'bg-gray-600';
+    const streepKleur =
+      isConcept ? 'border-l-amber-400'
+      : resultaat === 'W' ? 'border-l-green-500'
+      : resultaat === 'V' ? 'border-l-red-500'
+      : resultaat === 'G' ? 'border-l-gray-400'
+      : 'border-l-blue-400';
+    const resultaatNaam = resultaat === 'W' ? 'gewonnen' : resultaat === 'V' ? 'verloren' : resultaat === 'G' ? 'gelijkgespeeld' : '';
 
-    const eigenTeam = <span className="font-bold text-blue-600 text-xs sm:text-sm truncate">{teamNaam}</span>;
+    const eigenTeam = <span className="font-bold text-blue-600 truncate">{teamNaam}</span>;
     const tegenstander = (
-      <span className="font-bold text-gray-700 text-xs sm:text-sm truncate">
-        {wedstrijd.tegenstander || '(Tegenstander)'}
+      <span className={`font-bold truncate ${wedstrijd.tegenstander ? 'text-gray-800' : 'text-gray-400 italic font-semibold'}`}>
+        {wedstrijd.tegenstander || 'Tegenstander?'}
       </span>
     );
 
     return (
-      <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
-        {/* Rij 1: Datum - Thuis/Uit (klein) */}
-        <div className="flex justify-between items-center mb-1.5">
-          <span className="text-xs sm:text-sm font-semibold text-gray-700">
-            {formatDag(wedstrijd.datum) || wedstrijd.datum}{wedstrijd.tijd && ` · ${wedstrijd.tijd}`}
-          </span>
-          <ThuisUitLabel isThuis={isThuis} />
-        </div>
+      <div className={`relative bg-white border border-gray-200 border-l-4 ${streepKleur} rounded-xl shadow-sm`}>
+        {/* De hele kaart opent de wedstrijd */}
+        <button
+          onClick={() => onBekijk(wedstrijd)}
+          className="w-full text-left p-3 pr-12 rounded-xl hover:bg-gray-50 active:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          aria-label={`Bekijk wedstrijd ${formatDag(wedstrijd.datum) || wedstrijd.datum}${wedstrijd.tegenstander ? ` tegen ${wedstrijd.tegenstander}` : ''}${resultaatNaam ? `, ${resultaatNaam}` : ''}`}
+        >
+          {/* Rij 1: datum · tijd · thuis/uit · type */}
+          <div className="flex items-center gap-x-1.5 gap-y-1 flex-wrap text-xs text-gray-600 mb-1.5">
+            <span className="font-semibold text-gray-700">
+              {formatDag(wedstrijd.datum) || wedstrijd.datum}{wedstrijd.tijd && ` · ${wedstrijd.tijd}`}
+            </span>
+            <ThuisUitLabel isThuis={isThuis} />
+            {wedstrijd.type && <span className="whitespace-nowrap">{getTypeNaam(wedstrijd.type)}</span>}
+            {isConcept && (
+              <span className="font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Concept</span>
+            )}
+          </div>
 
-        {/* Rij 2: Wie tegen wie (thuisploeg voorop) met uitslag - Type */}
-        <div className="flex items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-1 flex-wrap flex-1 min-w-0">
+          {/* Rij 2: wie tegen wie (thuisploeg voorop) met uitslag */}
+          <div className="flex items-center gap-2 text-sm sm:text-base min-w-0">
             {isThuis ? eigenTeam : tegenstander}
             {uitslag ? (
-              <span className={`px-2 py-0.5 rounded text-white text-sm font-bold whitespace-nowrap ${uitslagKleur}`}>
+              <span className={`px-2 py-0.5 rounded text-white text-sm font-bold whitespace-nowrap flex-shrink-0 ${uitslagKleur}`}>
                 {uitslag.tekst}
               </span>
             ) : (
-              <span className="text-gray-400 text-xs font-medium">vs</span>
+              <span className="text-gray-400 text-xs font-medium flex-shrink-0">vs</span>
             )}
             {isThuis ? tegenstander : eigenTeam}
           </div>
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 whitespace-nowrap flex-shrink-0">
-            {getTypeNaam(wedstrijd.type)}
-          </span>
+        </button>
+
+        {/* Meer-menu: kopieer en verwijder */}
+        <div className="absolute top-1.5 right-1.5">
+          <button
+            onClick={() => setMenuVoor(menuOpen ? null : wedstrijd.id)}
+            aria-label="Meer acties"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+          >
+            <MoreVertical className="w-5 h-5" />
+          </button>
+          {menuOpen && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setMenuVoor(null)} aria-hidden="true" />
+              <div role="menu" className="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1">
+                <button
+                  role="menuitem"
+                  onClick={() => { setMenuVoor(null); onKopieer(wedstrijd); }}
+                  className="w-full px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                >
+                  <Copy className="w-4 h-4" />
+                  Kopieer
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() => { setMenuVoor(null); openVerwijderModal(wedstrijd); }}
+                  className="w-full px-3 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Verwijder
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Datum of tijd is anders dan in de agenda */}
         {inAgenda && isGewijzigdInAgenda(wedstrijd, inAgenda) && (
-          <div className="mb-2 px-2 py-1.5 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between gap-2 text-xs sm:text-sm text-blue-900">
+          <div className="mx-3 mb-3 px-2 py-1.5 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between gap-2 text-xs sm:text-sm text-blue-900">
             <span>🗓️ Volgens de agenda: <strong>{formatDag(inAgenda.datum)}{inAgenda.tijd && ` · ${inAgenda.tijd}`}</strong></span>
             <button
               onClick={() => onNeemAgendaOver(wedstrijd.id, inAgenda)}
@@ -138,34 +190,22 @@ export default function WedstrijdOverzicht({
             </button>
           </div>
         )}
-
-        {/* Rij 3: Buttons */}
-        <div className="flex gap-1.5">
-          <button
-            onClick={() => onBekijk(wedstrijd)}
-            className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold text-sm flex items-center justify-center gap-1.5"
-          >
-            <Eye className="w-4 h-4" />
-            Bekijk
-          </button>
-          <button
-            onClick={() => onKopieer(wedstrijd)}
-            className="flex-1 px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-semibold text-sm flex items-center justify-center gap-1.5"
-          >
-            <Copy className="w-4 h-4" />
-            Kopieer
-          </button>
-          <button
-            onClick={() => openVerwijderModal(wedstrijd)}
-            aria-label="Verwijder wedstrijd"
-            className="px-3 py-2 bg-white border border-gray-300 text-red-600 rounded-lg hover:bg-red-50"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
-        </div>
       </div>
     );
   };
+
+  const Sectie = ({ titel, lijst, badge, concept = false }: { titel: string; lijst: Wedstrijd[]; badge: string; concept?: boolean }) =>
+    lijst.length === 0 ? null : (
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">{titel}</h3>
+          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${badge}`}>{lijst.length}</span>
+        </div>
+        <div className="grid gap-2 lg:grid-cols-2">
+          {lijst.map(w => <WedstrijdCard key={w.id} wedstrijd={w} isConcept={concept} />)}
+        </div>
+      </div>
+    );
 
   return (
     <div className="space-y-5">
@@ -238,38 +278,9 @@ export default function WedstrijdOverzicht({
         onMaakWedstrijd={onMaakUitAgenda}
       />
 
-      {komendWedstrijden.length > 0 && (
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">Komend</h3>
-            <span className="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded-full">
-              {komendWedstrijden.length}
-            </span>
-          </div>
-          <div className="grid gap-3 lg:grid-cols-2">
-            {komendWedstrijden.map((wedstrijd) => (
-              <WedstrijdCard key={wedstrijd.id} wedstrijd={wedstrijd} isKomend={true} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* GESPEELDE WEDSTRIJDEN */}
-      {gespeeldeWedstrijden.length > 0 && (
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">Gespeeld</h3>
-            <span className="bg-gray-200 text-gray-700 text-xs font-bold px-2 py-0.5 rounded-full">
-              {gespeeldeWedstrijden.length}
-            </span>
-          </div>
-          <div className="grid gap-3 lg:grid-cols-2">
-            {gespeeldeWedstrijden.map((wedstrijd) => (
-              <WedstrijdCard key={wedstrijd.id} wedstrijd={wedstrijd} isKomend={false} />
-            ))}
-          </div>
-        </div>
-      )}
+      <Sectie titel="Komend" lijst={komendWedstrijden} badge="bg-blue-100 text-blue-800" />
+      <Sectie titel="Concepten" lijst={conceptWedstrijden} badge="bg-amber-100 text-amber-800" concept />
+      <Sectie titel="Gespeeld" lijst={gespeeldeWedstrijden} badge="bg-gray-200 text-gray-700" />
 
       {/* Geen wedstrijden na filter */}
       {gefilterdWedstrijden.length === 0 && (
