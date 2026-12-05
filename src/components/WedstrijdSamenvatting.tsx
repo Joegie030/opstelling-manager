@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Share2 } from 'lucide-react';
 import { ALLE_THEMAS, EVALUATIE_PUNTEN, GEVOEL_BIJ_KWART } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import WedstrijdResultaat from './WedstrijdResultaat';
 import WedstrijdTerugblik from './WedstrijdTerugblik';
+import WedstrijdDelen from './WedstrijdDelen';
 import { getKeepers, speelKwart } from '../utils/wissels';
 
 export function WedstrijdSamenvatting() {
@@ -16,6 +17,8 @@ export function WedstrijdSamenvatting() {
     opmerkingen: false,
     statistieken: false
   });
+
+  const [delenOpen, setDelenOpen] = useState(false);
 
   const { wedstrijd, teamNaam, spelers } = useWedstrijd();
 
@@ -160,9 +163,18 @@ export function WedstrijdSamenvatting() {
 
   return (
     <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
-      <div className="border-b border-gray-200 px-4 py-3">
+      <div className="border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-2">
         <h2 className="text-lg sm:text-xl font-bold text-gray-900">Wedstrijdsamenvatting</h2>
+        <button
+          onClick={() => setDelenOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5a] text-white text-sm font-semibold"
+        >
+          <Share2 className="w-4 h-4" /> Delen
+        </button>
       </div>
+      {delenOpen && (
+        <WedstrijdDelen wedstrijd={wedstrijd} teamNaam={teamNaam} spelers={spelers} onSluit={() => setDelenOpen(false)} />
+      )}
 
       <div className="bg-white">
         {/* ========== RESULTAAT ========== */}

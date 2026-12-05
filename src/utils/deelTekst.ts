@@ -1,0 +1,134 @@
+import { ALLE_THEMAS, GEVOEL_BIJ_KWART, Speler, Wedstrijd } from '../types';
+import { formatDag } from './formatters';
+import { getUitslag, isGespeeld } from './uitslag';
+import { telEvaluatie } from './observaties';
+import { speelKwart } from './wissels';
+
+export type DeelOnderdeel = 'doelpunten' | 'kwarten' | 'terugblik' | 'themas' | 'speeltijd' | 'opmerkingen';
+
+export const DEEL_ONDERDELEN: { id: DeelOnderdeel; label: string; standaard: boolean }[] = [
+  { id: 'doelpunten', label: 'Doelpuntenmakers', standaard: true },
+  { id: 'kwarten', label: 'Stand en gevoel per kwart', standaard: false },
+  { id: 'terugblik', label: 'Terugblik (goed / kan beter)', standaard: true },
+  { id: 'themas', label: "Thema's", standaard: false },
+  { id: 'speeltijd', label: 'Speeltijd per speler', standaard: false },
+  { id: 'opmerkingen', label: 'Opmerkingen', standaard: false }
+];
+
+const naamVan = (spelers: Speler[], id?: number) => spelers.find(s => s.id === id)?.naam ?? 'Onbekend';
+
+/** Kwart-stand met de thuisploeg voorop, net als de uitslag. */
+const stand = (wedstrijd: Wedstrijd, eigen: number, tegen: number) =>
+  wedstrijd.thuisUit === 'uit' ? `${tegen}-${eigen}` : `${eigen}-${tegen}`;
+
+/**
+ * De wedstrijdsamenvatting als platte tekst voor WhatsApp.
+ * *Sterretjes* maken tekst vet in WhatsApp. Aantekeningen per kwart blijven
+ * buiten de tekst: die zijn voor de coach zelf.
+ */
+export function maakDeelTekst(
+  wedstrijd: Wedstrijd,
+  teamNaam: string,
+  spelers: Speler[],
+  onderdelen: DeelOnderdeel[]
+): string {
+  const aan = (o: DeelOnderdeel) => onderdelen.includes(o);
+  const regels: string[] = [];
+  const blok = (titel: string, inhoud: string[]) => {
+    if (inhoud.length > 0) regels.push('', `*${titel}*`, ...inhoud);
+  };
+
+  // Kop: wie tegen wie en de uitslag
+  const tegenstander = wedstrijd.tegenstander || 'Tegenstander';
+  const [thuis, uit] = wedstrijd.thuisUit === 'uit' ? [tegenstander, teamNaam] : [teamNaam, tegenstander];
+  const uitslag = getUitslag(wedstrijd);
+  regels.push('⚽ ' + (uitslag ? `*${thuis} ${uitslag.tekst.replace(' – ', '-')} ${uit}*` : `*${thuis} - ${uit}*`));
+
+  const datum = formatDag(wedstrijd.datum) || wedstrijd.datum;
+  const resultaat = !uitslag
+    ? 'Nog geen uitslag'
+    : !isGespeeld(wedstrijd)
+      ? 'Tussenstand'
+      : uitslag.eigen > uitslag.tegen
+        ? 'Gewonnen 🎉'
+        : uitslag.eigen < uitslag.tegen
+          ? 'Verloren'
+          : 'Gelijkspel';
+  regels.push(`📅 ${datum}${wedstrijd.tijd ? ` · ${wedstrijd.tijd}` : ''} · ${resultaat}`);
+
+  if (aan('doelpunten')) {
+    const tellers = new Map<string, number>();
+    wedstrijd.kwarten.flatMap(k => k.doelpunten || [])
+      .filter(d => d.type === 'eigen')
+      .forEach(d => {
+        const naam = d.spelerId ? naamVan(spelers, d.spelerId) : 'Onbekend';
+        tellers.set(naam, (tellers.get(naam) ?? 0) + 1);
+      });
+    blok(
+      'Doelpunten',
+      [...tellers.entries()].sort((a, b) => b[1] - a[1]).map(([naam, n]) => `⚽ ${naam}${n > 1 ? ` (${n}x)` : ''}`)
+    );
+  }
+
+  if (aan('kwarten')) {
+    blok(
+      'Per kwart',
+      wedstrijd.kwarten.map(kwart => {
+        const doelpunten = kwart.doelpunten || [];
+        const eigen = doelpunten.filter(d => d.type === 'eigen');
+        const gevoel = GEVOEL_BIJ_KWART.find(g => kwart.observaties?.includes(g.id));
+        const makers = eigen.map(d => naamVan(spelers, d.spelerId) + (d.minuut ? ` ${d.minuut}'` : ''));
+        return [
+          `Kwart ${kwart.nummer}: ${stand(wedstrijd, eigen.length, doelpunten.length - eigen.length)}`,
+          gevoel && `${gevoel.emoji} ${gevoel.label}`,
+          makers.length > 0 && `(${makers.join(', ')})`
+        ].filter(Boolean).join(' ');
+      })
+    );
+  }
+
+  if (aan('terugblik')) {
+    const punten = telEvaluatie([wedstrijd]);
+    const goed = punten.filter(p => p.goed > p.beter).map(p => p.label);
+    const beter = punten.filter(p => p.beter > p.goed).map(p => p.label);
+    blok('Terugblik', [
+      ...(goed.length > 0 ? [`👍 Ging goed: ${goed.join(', ')}`] : []),
+      ...(beter.length > 0 ? [`🔧 Kan beter: ${beter.join(', ')}`] : [])
+    ]);
+  }
+
+  if (aan('themas')) {
+    blok(
+      "Thema's",
+      (wedstrijd.themas || []).flatMap(themaId => {
+        const thema = ALLE_THEMAS.find(t => t.id === themaId);
+        const beoordelingen = wedstrijd.kwarten.map(k => k.themaBeoordelingen?.[themaId]).filter(Boolean);
+        if (!thema || beoordelingen.length === 0) return [];
+        const goed = beoordelingen.filter(b => b === 'goed').length;
+        return [`${thema.emoji} ${thema.label}: ${goed}/${beoordelingen.length} kwarten goed`];
+      })
+    );
+  }
+
+  if (aan('speeltijd')) {
+    const minuten = new Map<number, number>();
+    wedstrijd.kwarten.forEach(kwart =>
+      speelKwart(kwart).periodes.forEach(({ spelerId, van, tot }) =>
+        minuten.set(Number(spelerId), (minuten.get(Number(spelerId)) ?? 0) + tot - van)
+      )
+    );
+    blok(
+      'Speeltijd',
+      [...minuten.entries()]
+        .filter(([id, min]) => min > 0 && spelers.some(s => s.id === id))
+        .sort((a, b) => b[1] - a[1])
+        .map(([id, min]) => `${naamVan(spelers, id)}: ${Math.round(min)} min`)
+    );
+  }
+
+  if (aan('opmerkingen') && wedstrijd.notities?.trim()) {
+    blok('Opmerkingen', [wedstrijd.notities.trim()]);
+  }
+
+  return regels.join('\n');
+}
