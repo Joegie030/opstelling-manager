@@ -779,9 +779,9 @@ function App() {
         </div>
       )}
 
-      {/* STATISTIEKEN SCHERM */}
+      {/* STATISTIEKEN SCHERM - gastspelers tellen niet mee in de spelerstatistieken; teamuitslagen blijven compleet */}
       {huidigScherm === 'statistieken' && (
-        <StatistiekenTabs wedstrijden={wedstrijden} spelers={spelers} />
+        <StatistiekenTabs wedstrijden={wedstrijden} spelers={spelers.filter(s => s.type !== 'gast')} />
       )}
 
       {/* INSTELLINGEN SCHERM */}

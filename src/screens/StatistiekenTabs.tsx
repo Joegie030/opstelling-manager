@@ -90,7 +90,7 @@ function SpelersTab({ gespeeld, spelers }: { gespeeld: Wedstrijd[]; spelers: Spe
     <div className="space-y-2">
       <p className="text-xs text-gray-600">
         Speeltijd in de wedstrijden waarin een speler meedeed, minst gespeeld bovenaan. Oranje is duidelijk onder het
-        gemiddelde ({Math.round(gemiddelde)}%). ⚽ doelpunten · 🧤 kwarten op doel.
+        gemiddelde ({Math.round(gemiddelde)}%). ⚽ doelpunten · 🧤 kwarten op doel. Gastspelers tellen niet mee.
       </p>
       <ul className={`${KAART} divide-y divide-gray-200`}>
         {actief.map(s => <SpelerRij key={s.id} speler={s} gemiddelde={gemiddelde} />)}
