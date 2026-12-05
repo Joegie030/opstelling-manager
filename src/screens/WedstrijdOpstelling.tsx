@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, X, ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
+import { ArrowLeft, X, Trash2, ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
 import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, formaties } from '../types';
 import Doelpunten from '../components/Doelpunten';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
@@ -755,198 +755,128 @@ export default function WedstrijdOpstelling({
           Alle wedstrijden
         </button>
 
-        {selectieModal.open && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col">
-              <div className="bg-blue-600 text-white p-4 flex justify-between items-center">
-                <div>
-                  <h3 className="text-lg font-bold">Kies speler voor {selectieModal.positie}</h3>
-                  <p className="text-sm opacity-90">Kwart {selectieModal.kwartIndex + 1}</p>
+        {selectieModal.open && (() => {
+          const { kwartIndex: kIdx, positie } = selectieModal;
+          const isKeeperPositie = positie === 'Keeper';
+          const kwartOpstelling = wedstrijd.kwarten[kIdx].opstelling;
+          const huidige = spelers.find(s => s.id.toString() === kwartOpstelling[positie]);
+          let lijst: ReturnType<typeof getBeschikbareSpelers> = [];
+          let fout: unknown = null;
+          try {
+            lijst = getBeschikbareSpelers(kIdx, positie);
+          } catch (error) {
+            console.error('❌ ERROR in getBeschikbareSpelers:', error);
+            fout = error;
+          }
+
+          const status = (speler: (typeof lijst)[number]): { tekst: string; kleur: string } | null => {
+            if (isKeeperPositie) {
+              if (speler.id === vasteKeeper?.id) return { tekst: 'Vaste keeper', kleur: 'text-green-700' };
+              if (speler.keeperBeurtenDezeWedstrijd > 0) return { tekst: 'Al keeper deze wedstrijd', kleur: 'text-gray-500' };
+              if (speler.keeperBeurten === 0) return { tekst: 'Nog nooit keeper', kleur: 'text-amber-700' };
+              return null;
+            }
+            if (kIdx === 0) return null;
+            if (speler.minutenGespeeld === 0) return { tekst: 'Nog niet gespeeld', kleur: 'text-red-700' };
+            if (speler.minutenGespeeld <= getWisselMinuut(wedstrijd.kwarten[kIdx])) return { tekst: 'Weinig gespeeld', kleur: 'text-amber-700' };
+            return null;
+          };
+
+          const vrij = lijst.filter(s => !s.isGebruikt);
+          const bezet = lijst.filter(s => s.isGebruikt);
+
+          const rij = (speler: (typeof lijst)[number]) => {
+            const staatOp = Object.keys(kwartOpstelling).find(pos => kwartOpstelling[pos] === speler.id.toString());
+            const kanRuilen = speler.isGebruikt && (isKeeperPositie || staatOp === 'Keeper');
+            const kiesbaar = !speler.isGebruikt || kanRuilen;
+            const s = speler.isGebruikt ? null : status(speler);
+            const details = isKeeperPositie
+              ? `${speler.keeperBeurten}x keeper${speler.keeperBeurtenDezeWedstrijd > 0 ? ` · ${speler.keeperBeurtenDezeWedstrijd}x vandaag` : ''}`
+              : `${formatMin(speler.minutenGespeeld)} min${speler.aantalWissel > 0 ? ` · ${speler.aantalWissel}x bank` : ''}`;
+            return (
+              <button
+                key={speler.id}
+                onClick={() => kiesbaar && selecteerSpeler(speler.id.toString())}
+                disabled={!kiesbaar}
+                className={`w-full px-3 py-2.5 rounded-lg border border-gray-300 bg-white text-left flex items-center justify-between gap-2 ${
+                  kiesbaar ? 'hover:bg-gray-50' : 'opacity-50 cursor-not-allowed'
+                }`}
+              >
+                <span className="min-w-0">
+                  <span className="block font-semibold truncate">
+                    {speler.naam}{speler.id === vasteKeeper?.id && isKeeperPositie ? ' 🧤' : ''}
+                  </span>
+                  {kanRuilen ? (
+                    <span className="block text-xs font-semibold text-blue-700">
+                      {huidige ? `Ruilt met ${huidige.naam}` : `${staatOp} wordt leeg`}
+                    </span>
+                  ) : speler.isGebruikt ? (
+                    <span className="block text-xs text-gray-500">Staat op {staatOp ?? 'het veld'}</span>
+                  ) : speler.id === huidige?.id ? (
+                    <span className="block text-xs text-gray-500">Staat hier nu</span>
+                  ) : s ? (
+                    <span className={`block text-xs font-semibold ${s.kleur}`}>{s.tekst}</span>
+                  ) : null}
+                </span>
+                <span className="text-sm text-gray-600 whitespace-nowrap">{details}</span>
+              </button>
+            );
+          };
+
+          return (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={sluitSelectieModal}>
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="kies-speler-titel"
+                className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[85vh] overflow-y-auto p-4 space-y-3"
+                onClick={e => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 id="kies-speler-titel" className="text-lg font-bold">Wie speelt {positie.toLowerCase()}?</h3>
+                    <p className="text-xs text-gray-500">
+                      Kwart {kIdx + 1} · {isKeeperPositie ? 'minst keeper geweest bovenaan' : kIdx > 0 ? 'minste speeltijd bovenaan' : 'begin van de wedstrijd'}
+                    </p>
+                  </div>
+                  <button onClick={sluitSelectieModal} aria-label="Sluiten" className="p-2 rounded-lg hover:bg-gray-100">
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
-                <button 
-                  onClick={sluitSelectieModal}
-                  className="p-2 hover:bg-blue-700 rounded-lg transition-colors"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-              
-              <div className="overflow-y-auto p-4 flex-1">
-                <div className="space-y-2">
-                  {selectieModal.positie === 'Keeper' ? (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
-                      <p className="text-sm text-yellow-800">
-                        🧤 <strong>Keeper selectie:</strong> {vasteKeeper ? 'Vaste keeper bovenaan, daarna gesorteerd op' : 'Eerst gesorteerd op'} minst keeper deze wedstrijd, dan op totaal minst keeper geweest
-                      </p>
-                    </div>
-                  ) : selectieModal.kwartIndex > 0 && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-                      <p className="text-sm text-blue-800">
-                        💡 <strong>Tip:</strong> Spelers met minste speeltijd staan bovenaan
-                      </p>
-                    </div>
-                  )}
-                  
-                  {wedstrijd.kwarten[selectieModal.kwartIndex].opstelling[selectieModal.positie] && (
-                    <button
-                      onClick={() => selecteerSpeler('')}
-                      className="w-full p-4 border-2 border-red-300 bg-red-50 rounded-lg hover:bg-red-100 transition-colors text-left"
-                    >
-                      <div className="font-semibold text-red-700">❌ Verwijder speler</div>
-                      <div className="text-xs text-red-600 mt-1">Positie leeg maken</div>
-                    </button>
-                  )}
-                  
-                  {(() => {
-                    try {
-                      const beschikbareSpelers = getBeschikbareSpelers(selectieModal.kwartIndex, selectieModal.positie);
-                      return beschikbareSpelers.map((speler) => {
-                    const isBeschikbaar = !speler.isGebruikt;
-                    const isKeeperPositie = selectieModal.positie === 'Keeper';
-                    const isVasteKeeper = speler.id === vasteKeeper?.id;
-                    
-                    // Keeper en veldspeler kunnen binnen een kwart direct van plek ruilen
-                    const kwartOpstelling = wedstrijd.kwarten[selectieModal.kwartIndex].opstelling;
-                    const staatOp = Object.keys(kwartOpstelling).find(pos => kwartOpstelling[pos] === speler.id.toString());
-                    const kanRuilen = !isBeschikbaar && (isKeeperPositie || staatOp === 'Keeper');
-                    const ruiltMet = spelers.find(s => s.id.toString() === kwartOpstelling[selectieModal.positie]);
-                    
-                    let priorityColor = 'green';
-                    let priorityLabel = '';
-                    
-                    if (isBeschikbaar) {
-                      if (isKeeperPositie && isVasteKeeper) {
-                        priorityLabel = '🧤 Vaste keeper';
-                      } else if (isKeeperPositie) {
-                        if (speler.keeperBeurtenDezeWedstrijd === 0) {
-                          if (speler.keeperBeurten === 0) {
-                            priorityColor = 'yellow';
-                            priorityLabel = '🟡 Nog nooit keeper geweest';
-                          } else if (speler.keeperBeurten <= 2) {
-                            priorityColor = 'orange';
-                            priorityLabel = '🟠 Weinig keeper ervaring';
-                          } else {
-                            priorityColor = 'green';
-                            priorityLabel = '🟢 Al vaker keeper geweest';
-                          }
-                        } else {
-                          priorityColor = 'gray';
-                          priorityLabel = '⚪ Al keeper geweest deze wedstrijd';
-                        }
-                      } else if (selectieModal.kwartIndex > 0) {
-                        if (speler.minutenGespeeld === 0) {
-                          priorityColor = 'red';
-                          priorityLabel = '🔴 Nog niet gespeeld!';
-                        } else if (speler.minutenGespeeld <= getWisselMinuut(wedstrijd.kwarten[selectieModal.kwartIndex])) {
-                          priorityColor = 'orange';
-                          priorityLabel = '🟡 Weinig gespeeld';
-                        } else {
-                          priorityColor = 'green';
-                        }
-                      }
-                    }
-                    
-                    const borderColor = !isBeschikbaar ? 'border-gray-300' : priorityColor === 'red' ? 'border-red-400' : priorityColor === 'yellow' ? 'border-yellow-400' : priorityColor === 'orange' ? 'border-orange-400' : priorityColor === 'gray' ? 'border-gray-400' : 'border-green-500';
-                    const bgColor = !isBeschikbaar ? 'bg-gray-100' : priorityColor === 'red' ? 'bg-red-50' : priorityColor === 'yellow' ? 'bg-yellow-50' : priorityColor === 'orange' ? 'bg-orange-50' : priorityColor === 'gray' ? 'bg-gray-50' : 'bg-green-50';
-                    const hoverColor = !isBeschikbaar ? '' : priorityColor === 'red' ? 'hover:bg-red-100' : priorityColor === 'yellow' ? 'hover:bg-yellow-100' : priorityColor === 'orange' ? 'hover:bg-orange-100' : priorityColor === 'gray' ? 'hover:bg-gray-100' : 'hover:bg-green-100';
-                    
-                    return (
-                      <button
-                        key={speler.id}
-                        onClick={() => (isBeschikbaar || kanRuilen) && selecteerSpeler(speler.id.toString())}
-                        disabled={!isBeschikbaar && !kanRuilen}
-                        className={`w-full p-4 border-2 rounded-lg transition-colors text-left relative ${
-                          isBeschikbaar ? `${borderColor} ${bgColor} ${hoverColor} cursor-pointer` : 
-                          kanRuilen ? 'border-blue-300 bg-white hover:bg-blue-50 cursor-pointer' :
-                          'border-gray-300 bg-gray-100 cursor-not-allowed opacity-50'
-                        }`}
-                      >
-                        <div className="flex justify-between items-start">
-                          <div className="flex-1 pr-8">
-                            <div className="font-semibold text-lg">
-                              {speler.naam}{isVasteKeeper && !priorityLabel.includes('Vaste keeper') ? ' 🧤' : ''}
-                            </div>
-                            {kanRuilen && (
-                              <div className="text-sm font-semibold text-blue-700 mt-1 mb-1">
-                                🔄 {ruiltMet ? `Ruilt van plek met ${ruiltMet.naam}` : `Verplaatsen: ${staatOp} wordt leeg`}
-                              </div>
-                            )}
-                            {priorityLabel && (
-                              <div className="text-sm font-semibold mt-1 mb-1">{priorityLabel}</div>
-                            )}
-                            <div className="text-xs text-gray-600 mt-1 space-y-1">
-                              {isKeeperPositie && (
-                                <div className="space-y-1">
-                                  <div className="font-bold text-base text-gray-800">
-                                    📊 Totaal: {speler.keeperBeurten}x keeper
-                                  </div>
-                                  <div className="text-blue-600">
-                                    🧤 Deze wedstrijd: {speler.keeperBeurtenDezeWedstrijd}x
-                                  </div>
-                                  {speler.minutenGespeeld > 0 && (
-                                    <div className="text-gray-600">
-                                      ⚽ {formatMin(speler.minutenGespeeld)} min gespeeld deze wedstrijd
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                              {!isKeeperPositie && (
-                                <>
-                                  {speler.minutenGespeeld > 0 && (
-                                    <div>⚽ {formatMin(speler.minutenGespeeld)} min gespeeld</div>
-                                  )}
-                                  {speler.aantalWissel > 0 && (
-                                    <div>🪑 {speler.aantalWissel}x op de bank</div>
-                                  )}
-                                  {speler.minutenGespeeld === 0 && selectieModal.kwartIndex > 0 && (
-                                    <div className="text-red-600 font-medium">✨ Moet nog spelen!</div>
-                                  )}
-                                  {speler.minutenGespeeld === 0 && selectieModal.kwartIndex === 0 && (
-                                    <div className="text-blue-600">✨ Start van wedstrijd</div>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </div>
-                          {!isBeschikbaar && (
-                            <div className="ml-2 text-xs bg-red-100 text-red-700 px-2 py-1 rounded">
-                              {kanRuilen ? `Staat op ${staatOp}` : 'In dit kwart'}
-                            </div>
-                          )}
-                        </div>
-                      </button>
-                    );
-                      });
-                    } catch (error) {
-                      console.error('❌ ERROR in getBeschikbareSpelers:', error);
-                      return (
-                        <div className="p-4 bg-red-50 border-2 border-red-300 rounded-lg">
-                          <h4 className="font-bold text-red-700 mb-2">⚠️ Fout bij laden spelers</h4>
-                          <p className="text-sm text-red-600 mb-3">{String(error)}</p>
-                          <details className="text-xs text-red-600">
-                            <summary>Details</summary>
-                            <pre className="mt-2 p-2 bg-white rounded overflow-auto max-h-40">
-                              {JSON.stringify({ error: error instanceof Error ? error.message : error }, null, 2)}
-                            </pre>
-                          </details>
-                        </div>
-                      );
-                    }
-                  })()}
-                </div>
-              </div>
-              
-              <div className="border-t p-4 bg-gray-50">
-                <button
-                  onClick={sluitSelectieModal}
-                  className="w-full px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600"
-                >
-                  Annuleren
-                </button>
+
+                {fout ? (
+                  <p className="px-3 py-2 rounded-lg bg-red-50 text-sm text-red-700">
+                    Spelers laden lukte niet: {fout instanceof Error ? fout.message : String(fout)}
+                  </p>
+                ) : (
+                  <>
+                    {vrij.length > 0 && (
+                      <div>
+                        <p className="text-xs font-semibold text-gray-500 mb-1">Beschikbaar</p>
+                        <div className="space-y-2">{vrij.map(rij)}</div>
+                      </div>
+                    )}
+                    {bezet.length > 0 && (
+                      <div>
+                        <p className="text-xs font-semibold text-gray-500 mb-1">Al in dit kwart</p>
+                        <div className="space-y-2">{bezet.map(rij)}</div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {huidige && (
+                  <button
+                    onClick={() => selecteerSpeler('')}
+                    className="w-full px-3 py-3 rounded-lg border border-gray-300 text-red-700 font-semibold hover:bg-red-50 flex items-center justify-center gap-2"
+                  >
+                    <Trash2 className="w-4 h-4" /> {huidige.naam} van deze plek halen
+                  </button>
+                )}
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     </WedstrijdProvider>
   );
