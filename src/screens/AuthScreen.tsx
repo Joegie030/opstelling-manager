@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Mail, Lock, User, AlertCircle, CheckCircle, Loader, Eye, EyeOff } from 'lucide-react';
 import { registerCoach, loginCoach, resetWachtwoord } from '../firebase/firebaseService';
 import { Logo } from '../components/Navigation';
+import { APP_NAAM, APP_ONDERTITEL } from '../config/app';
 
 type Mode = 'login' | 'register' | 'reset';
 
@@ -113,8 +114,8 @@ export default function AuthScreen() {
       <div className="flex items-center gap-3 mb-6">
         <Logo size={44} />
         <div>
-          <p className="text-xl font-bold text-gray-900 leading-tight">Opstelling</p>
-          <p className="text-sm text-gray-500 leading-tight">Formation Manager</p>
+          <p className="text-xl font-bold text-gray-900 leading-tight">{APP_NAAM}</p>
+          <p className="text-sm text-gray-500 leading-tight">{APP_ONDERTITEL}</p>
         </div>
       </div>
 

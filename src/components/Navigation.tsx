@@ -1,6 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { BarChart3, Calendar, Check, ChevronDown, LogOut, Settings, Users } from 'lucide-react';
 import { TeamInfo } from './TeamSelectorDropdown';
+import { APP_NAAM, APP_ONDERTITEL } from '../config/app';
 
 interface MenuItem {
   id: string;
@@ -118,10 +119,10 @@ export function Navigation({
               <Logo />
               <span className="min-w-0">
                 <span className="flex items-center gap-1 font-bold text-gray-900 leading-tight">
-                  <span className="truncate">{teamNaam || 'Joegie'}</span>
+                  <span className="truncate">{teamNaam || APP_NAAM}</span>
                   {kanWisselen && <ChevronDown className="w-4 h-4 flex-shrink-0 text-gray-500" />}
                 </span>
-                <span className="block text-xs text-gray-500 leading-tight truncate">{clubNaam || 'Formation Manager'}</span>
+                <span className="block text-xs text-gray-500 leading-tight truncate">{clubNaam || APP_ONDERTITEL}</span>
               </span>
             </button>
 
