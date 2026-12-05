@@ -19,6 +19,7 @@ import {
 } from '../utils/klok';
 import { formatMin, getWisselMinuut } from '../utils/speeltijd';
 import { maakAutoOpstelling, pasAutoOpstellingToe } from '../utils/autoOpstelling';
+import { useAutoMetWissels } from '../hooks/useAutoMetWissels';
 import {
   getGespeeldeMinuten,
   speelKwart,
@@ -77,7 +78,7 @@ export default function KwartVeld({
   const [actie, setActie] = useState<Actie | null>(null);
   const [bekijkBegin, setBekijkBegin] = useState(false);
   const [auto, setAuto] = useState<{ vast: Record<string, string>; variant: number; opstelling: Record<string, string>; uitleg: string[] } | null>(null);
-  const [metWissels, setMetWissels] = useState(() => localStorage.getItem('autoMetWissels') === 'ja');
+  const [metWissels, setMetWissels] = useAutoMetWissels();
   const [, tikKlok] = useState(0);
   const bovenkant = useRef<HTMLDivElement>(null);
 
@@ -166,7 +167,6 @@ export default function KwartVeld({
   const wisselMetWissels = () => {
     const nieuw = !metWissels;
     setMetWissels(nieuw);
-    localStorage.setItem('autoMetWissels', nieuw ? 'ja' : 'nee');
     // Is de opstelling net automatisch gemaakt, dan meteen opnieuw met dezelfde variant
     if (autoActief) {
       const resultaat = maakAutoOpstelling({
