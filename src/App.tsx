@@ -45,6 +45,7 @@ import { useWedstrijden } from './hooks/useWedstrijden';
 import { useAgenda } from './hooks/useAgenda';
 import AgendaInstelling from './components/AgendaInstelling';
 import OpslagMelding from './components/OpslagMelding';
+import { isGespeeld } from './utils/uitslag';
 
 function App() {
   // Auth state
@@ -281,6 +282,7 @@ function App() {
   const bevestigKopieerWedstrijd = () => {
     if (!kopieerModal.wedstrijd || !selectedTeamId) return;
 
+    const gastIds = spelers.filter(s => s.type === 'gast').map(s => s.id);
     const gekopieerd: Wedstrijd = {
       ...kopieerModal.wedstrijd,
       id: Date.now(),
@@ -290,9 +292,13 @@ function App() {
       thuisUit: kopieerModal.wedstrijd.thuisUit || 'thuis',
       notities: '',
       themas: [],
-      afwezigeSpelers: [],
+      // Gastspelers staan standaard op afwezig, en dus ook niet in de opstelling
+      afwezigeSpelers: gastIds,
       kwarten: vulVasteKeeperIn(kopieerModal.wedstrijd.kwarten.map(({ klok: _klok, ...kwart }) => ({
         ...kwart,
+        opstelling: Object.fromEntries(
+          Object.entries(kwart.opstelling).map(([positie, sid]) => [positie, gastIds.includes(Number(sid)) ? '' : sid])
+        ),
         doelpunten: [],
         wissels: [],
         aantekeningen: '',
@@ -336,6 +342,16 @@ function App() {
       team: team || undefined
     };
     setSpelers([...spelers, newSpeler]);
+
+    // Een nieuwe gast staat standaard op afwezig, ook in wedstrijden die al gepland zijn
+    if (newSpeler.type === 'gast') {
+      wedstrijden
+        .filter(w => !isGespeeld(w) && !w.afwezigeSpelers?.includes(newSpeler.id))
+        .forEach(w => updateWedstrijd(w.id, huidig => ({
+          ...huidig,
+          afwezigeSpelers: [...(huidig.afwezigeSpelers || []), newSpeler.id]
+        })));
+    }
   };
 
   const handleKiesVasteKeeper = async (spelerId: number | null) => {
