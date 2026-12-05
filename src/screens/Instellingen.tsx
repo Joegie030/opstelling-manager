@@ -1,3 +1,5 @@
+import { useAutoMetWissels } from '../hooks/useAutoMetWissels';
+
 interface Props {
   clubNaam: string;
   teamNaam: string;
@@ -11,6 +13,7 @@ export default function Instellingen({
   onUpdateClubNaam,
   onUpdateTeamNaam
 }: Props) {
+  const [metWissels, setMetWissels] = useAutoMetWissels();
   return (
     <div className="space-y-6">
       <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Instellingen</h2>
@@ -46,6 +49,24 @@ export default function Instellingen({
             placeholder="Bijv. F1 - Oranje"
           />
         </div>
+      </div>
+
+      {/* Automatische opstelling */}
+      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
+        <h3 className="text-lg font-bold text-gray-900">Automatische opstelling</h3>
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={metWissels}
+            onChange={() => setMetWissels(!metWissels)}
+            className="mt-1 w-5 h-5"
+          />
+          <span className="text-sm text-gray-700">
+            <strong className="block text-gray-900">Wissels halverwege plannen</strong>
+            Wie anders een heel kwart op de bank zit, komt halverwege erin voor de speler met de meeste minuten.
+            Geldt op dit apparaat.
+          </span>
+        </label>
       </div>
 
       {/* Back-up: nog niet beschikbaar */}

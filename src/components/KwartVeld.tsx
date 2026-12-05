@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Flag, Pause, Play, Trash2, X } from 'lucide-react';
+import { Flag, Pause, Play, Shuffle, Sparkles, Trash2, X } from 'lucide-react';
 import { FormatieId, Kwart, Speler, Wedstrijd } from '../types';
 import VoetbalVeld from './VoetbalVeld';
 import { getFormatieNaam } from '../utils/formatters';
@@ -18,6 +18,8 @@ import {
   wisKlok
 } from '../utils/klok';
 import { formatMin, getWisselMinuut } from '../utils/speeltijd';
+import { maakAutoOpstelling, pasAutoOpstellingToe } from '../utils/autoOpstelling';
+import { useAutoMetWissels } from '../hooks/useAutoMetWissels';
 import {
   getGespeeldeMinuten,
   speelKwart,
@@ -30,6 +32,9 @@ interface Props {
   wedstrijd: Wedstrijd;
   kwartIndex: number;
   spelers: Speler[];
+  /** Alle wedstrijden van het team, voor de automatische opstelling. */
+  wedstrijden?: Wedstrijd[];
+  vasteKeeperId?: number;
   onPasWedstrijdAan: (wijzig: (w: Wedstrijd) => Wedstrijd) => void;
   onUpdateKwartFormatie: (kwartIndex: number, formatie: FormatieId) => void;
   onKiesUitLijst: (positie: string) => void;
@@ -60,6 +65,8 @@ export default function KwartVeld({
   wedstrijd,
   kwartIndex,
   spelers,
+  wedstrijden = [],
+  vasteKeeperId,
   onPasWedstrijdAan,
   onUpdateKwartFormatie,
   onKiesUitLijst,
@@ -70,6 +77,8 @@ export default function KwartVeld({
   const [keuze, setKeuze] = useState<Keuze | null>(null);
   const [actie, setActie] = useState<Actie | null>(null);
   const [bekijkBegin, setBekijkBegin] = useState(false);
+  const [auto, setAuto] = useState<{ vast: Record<string, string>; variant: number; opstelling: Record<string, string> } | null>(null);
+  const [metWissels] = useAutoMetWissels();
   const [, tikKlok] = useState(0);
   const bovenkant = useRef<HTMLDivElement>(null);
 
@@ -126,6 +135,31 @@ export default function KwartVeld({
     pasKwartAan(na);
     setActie({ tekst, voor: kwart, na, halverwege });
     setKeuze(null);
+  };
+
+  // Automatisch invullen: plekken die de coach al vulde blijven staan. Nog eens drukken geeft een andere suggestie.
+  const autoActief = auto && kwart.opstelling === auto.opstelling ? auto : null;
+  const gevuld = Object.values(kwart.opstelling).filter(Boolean).length;
+  const posities = Object.keys(kwart.opstelling).length;
+  const autoTitel = autoActief
+    ? 'Andere suggestie voor dit kwart'
+    : gevuld > 0 && gevuld < posities
+    ? 'Vul de lege plekken automatisch'
+    : 'Vul dit kwart automatisch in, op speeltijd en favoriete positie';
+
+  const vulAutomatisch = () => {
+    const vast = autoActief
+      ? autoActief.vast
+      : gevuld < posities
+      ? Object.fromEntries(Object.entries(kwart.opstelling).filter(([, id]) => id))
+      : {};
+    const variant = autoActief ? autoActief.variant + 1 : 0;
+    const resultaat = maakAutoOpstelling({
+      wedstrijd, kwartIndex, spelers, wedstrijden, vasteKeeperId, vast, metWissels, variant
+    });
+    const na = pasAutoOpstellingToe(kwart, resultaat);
+    doe(na, variant > 0 ? 'Andere suggestie' : 'Automatisch ingevuld');
+    setAuto({ vast, variant, opstelling: na.opstelling });
   };
 
   const wisselMinuut = () =>
@@ -247,7 +281,18 @@ export default function KwartVeld({
             <span className="text-xs sm:text-sm">{tijdOm ? 'Tijd is om' : `/ ${formatMin(kwart.minuten)}`}</span>
           </div>
         ) : !gestart ? (
-          formatieKeuze
+          <div className="flex flex-1 items-center gap-1.5 min-w-0">
+            {formatieKeuze}
+            <button
+              onClick={vulAutomatisch}
+              title={autoTitel}
+              aria-label={autoTitel}
+              className="px-2.5 py-2 rounded-lg font-semibold text-sm bg-white border border-purple-300 text-purple-700 hover:bg-purple-50 whitespace-nowrap flex items-center gap-1"
+            >
+              {autoActief ? <Shuffle className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+              <span className="hidden sm:inline">{autoActief ? 'Anders' : 'Auto'}</span>
+            </button>
+          </div>
         ) : (
           <h3 className="font-bold text-sm sm:text-base text-gray-900">
             Kwart {kwart.nummer} ({formatMin(kwart.minuten)} min) · afgelopen

@@ -541,6 +541,8 @@ export default function WedstrijdOpstelling({
                 wedstrijd={wedstrijd}
                 kwartIndex={kwartIndex}
                 spelers={spelers}
+                wedstrijden={wedstrijden}
+                vasteKeeperId={vasteKeeper?.id}
                 onPasWedstrijdAan={onPasWedstrijdAan}
                 onUpdateKwartFormatie={onUpdateKwartFormatie}
                 onKiesUitLijst={(positie) => openSelectieModal(kwartIndex, positie)}
