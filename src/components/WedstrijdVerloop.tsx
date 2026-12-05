@@ -33,7 +33,7 @@ export default function WedstrijdVerloop({
 
   const omschrijf = (d: Doelpunt) =>
     d.type === 'tegenstander'
-      ? wedstrijd.tegenstander || 'Tegenstander'
+      ? ''
       : spelers.find(s => s.id === d.spelerId)?.naam ?? teamNaam;
 
   const regels: Regel[] = [{ soort: 'markering', tekst: 'Start wedstrijd' }];
@@ -91,7 +91,7 @@ export default function WedstrijdVerloop({
 function GoalTekst({ naam, minuut, uitlijning }: { naam: string; minuut?: number; uitlijning: string }) {
   return (
     <span className={`min-w-0 break-words ${uitlijning}`}>
-      ⚽ <span className="font-semibold">{naam}</span>
+      ⚽{naam && <span className="font-semibold"> {naam}</span>}
       {minuut ? <span className="text-gray-500"> {minuut}'</span> : null}
     </span>
   );
