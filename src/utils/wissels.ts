@@ -15,6 +15,7 @@ export interface GedaneWissel {
   wissel: Wissel;
   minuut: number;
   eruitId: string;
+  ruil?: boolean;  // De inkomende speler stond al in het veld: alleen van plek gewisseld
 }
 
 /**
@@ -57,6 +58,7 @@ export function speelKwart(kwart: Kwart): {
     const { positie, wisselSpelerId } = wissel;
     const eruitId = veld[positie] || '';
     if (eruitId === wisselSpelerId) return { wissel, minuut, eruitId: '' };
+    const ruil = Object.values(veld).includes(wisselSpelerId);
 
     const nieuw = plaatsSpeler(veld, positie, wisselSpelerId);
     Object.keys(nieuw).forEach(p => {
@@ -65,7 +67,7 @@ export function speelKwart(kwart: Kwart): {
       sinds[p] = minuut;
     });
     veld = nieuw;
-    return { wissel, minuut, eruitId };
+    return { wissel, minuut, eruitId, ruil };
   });
   Object.keys(veld).forEach(p => sluitAf(p, kwart.minuten));
 

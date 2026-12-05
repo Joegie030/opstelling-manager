@@ -4,12 +4,13 @@ import { getUitslag, isGespeeld } from './uitslag';
 import { telEvaluatie } from './observaties';
 import { speelKwart } from './wissels';
 import { getWedstrijdminuut } from './klok';
-import { getVerloop } from './verloop';
+import { getVerloop, VerloopMoment } from './verloop';
 
-export type DeelOnderdeel = 'verloop' | 'doelpunten' | 'kwarten' | 'terugblik' | 'themas' | 'speeltijd' | 'opmerkingen';
+export type DeelOnderdeel = 'verloop' | 'wissels' | 'doelpunten' | 'kwarten' | 'terugblik' | 'themas' | 'speeltijd' | 'opmerkingen';
 
 export const DEEL_ONDERDELEN: { id: DeelOnderdeel; label: string; standaard: boolean }[] = [
   { id: 'verloop', label: 'Wedstrijdverloop', standaard: true },
+  { id: 'wissels', label: 'Wissels in het verloop', standaard: true },
   { id: 'doelpunten', label: 'Doelpuntenmakers', standaard: false },
   { id: 'kwarten', label: 'Stand en gevoel per kwart', standaard: false },
   { id: 'terugblik', label: 'Terugblik (goed / kan beter)', standaard: true },
@@ -63,28 +64,42 @@ export function maakDeelTekst(
 
   if (aan('verloop')) {
     const tegenstanderNaam = wedstrijd.tegenstander || 'Tegenstander';
-    const momenten = getVerloop(wedstrijd);
-    // Zonder doelpunten valt er niets te vertellen
-    if (momenten.some(m => m.soort === 'doelpunt')) {
-      blok(
-        'Verloop',
-        momenten.map(m => {
-          switch (m.soort) {
-            case 'start':
-              return '▶️ Aftrap';
-            case 'kwart':
-              return `⏱️ _Kwart ${m.nummer}_`;
-            case 'einde':
-              return `🏁 Eindstand ${uitslag?.tekst.replace(' – ', '-') ?? ''}`;
-            case 'doelpunt': {
-              const minuut = m.minuut ? `${m.minuut}' ` : '';
-              return m.doelpunt.type === 'eigen'
-                ? `⚽ ${minuut}*${m.stand}* ${naamVan(spelers, m.doelpunt.spelerId)}`
-                : `🥅 ${minuut}*${m.stand}* ${tegenstanderNaam}`;
-            }
-          }
-        })
-      );
+    const momenten = getVerloop(wedstrijd).filter(m => m.soort !== 'wissel' || aan('wissels'));
+    // Zonder doelpunten of wissels valt er niets te vertellen
+    const regelVoor = (m: VerloopMoment): string => {
+      switch (m.soort) {
+        case 'start':
+          return '▶️ Aftrap';
+        case 'kwart':
+          return `⏱️ _Kwart ${m.nummer}_`;
+        case 'einde':
+          return `🏁 Eindstand ${uitslag?.tekst.replace(' – ', '-') ?? ''}`;
+        case 'wissel':
+          return `🔄 ${m.minuut ? `${m.minuut}' ` : ''}${wisselTekst(m)}`;
+        case 'doelpunt': {
+          const minuut = m.minuut ? `${m.minuut}' ` : '';
+          return m.doelpunt.type === 'eigen'
+            ? `⚽ ${minuut}*${m.stand}* ${naamVan(spelers, m.doelpunt.spelerId)}`
+            : `🥅 ${minuut}*${m.stand}* ${tegenstanderNaam}`;
+        }
+      }
+    };
+    const wisselTekst = (m: { erinId: string; eruitId: string }) =>
+      `${naamVan(spelers, Number(m.erinId))} voor ${naamVan(spelers, Number(m.eruitId))}`;
+
+    // Zonder doelpunten of wissels valt er niets te vertellen
+    if (momenten.some(m => m.soort === 'doelpunt' || m.soort === 'wissel')) {
+      const verloop: string[] = [];
+      momenten.forEach((m, idx) => {
+        const vorige = momenten[idx - 1];
+        // Wissels op hetzelfde moment samen op één regel
+        if (m.soort === 'wissel' && vorige?.soort === 'wissel' && vorige.minuut === m.minuut) {
+          verloop[verloop.length - 1] += `, ${wisselTekst(m)}`;
+        } else {
+          verloop.push(regelVoor(m));
+        }
+      });
+      blok('Verloop', verloop);
     }
   }
 

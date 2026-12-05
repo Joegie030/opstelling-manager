@@ -3,7 +3,8 @@ import { getVerloop } from '../utils/verloop';
 
 type Regel =
   | { soort: 'markering'; tekst: string }
-  | { soort: 'doelpunt'; links: boolean; naam: string; minuut?: number; stand: string };
+  | { soort: 'doelpunt'; links: boolean; naam: string; minuut?: number; stand: string }
+  | { soort: 'wissel'; links: boolean; erin: string; eruit: string; minuut?: number };
 
 const MARKERINGEN = { start: 'Start wedstrijd', einde: 'Einde wedstrijd' };
 
@@ -27,8 +28,12 @@ export default function WedstrijdVerloop({
     return <p className="text-sm text-gray-500 text-center">De wedstrijd is nog niet begonnen.</p>;
   }
 
+  const naamVan = (id: string) => spelers.find(s => s.id.toString() === id)?.naam ?? '?';
+
   const regels: Regel[] = momenten.map(m =>
-    m.soort === 'doelpunt'
+    m.soort === 'wissel'
+      ? { soort: 'wissel', links: isThuis, erin: naamVan(m.erinId), eruit: naamVan(m.eruitId), minuut: m.minuut }
+      : m.soort === 'doelpunt'
       ? {
           soort: 'doelpunt',
           links: m.thuis,
@@ -57,6 +62,12 @@ export default function WedstrijdVerloop({
                   {r.tekst}
                 </span>
               </li>
+            ) : r.soort === 'wissel' ? (
+              <li key={idx} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">
+                {r.links ? <WisselTekst {...r} uitlijning="text-right" /> : <span />}
+                <span className="relative bg-white px-0.5" aria-label="Wissel">🔄</span>
+                {r.links ? <span /> : <WisselTekst {...r} uitlijning="text-left" />}
+              </li>
             ) : (
               <li key={idx} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
                 {r.links ? <GoalTekst {...r} uitlijning="text-right" /> : <span />}
@@ -77,6 +88,15 @@ function GoalTekst({ naam, minuut, uitlijning }: { naam: string; minuut?: number
   return (
     <span className={`min-w-0 break-words ${uitlijning}`}>
       ⚽{naam && <span className="font-semibold"> {naam}</span>}
+      {minuut ? <span className="text-gray-500"> {minuut}'</span> : null}
+    </span>
+  );
+}
+
+function WisselTekst({ erin, eruit, minuut, uitlijning }: { erin: string; eruit: string; minuut?: number; uitlijning: string }) {
+  return (
+    <span className={`min-w-0 break-words text-gray-600 ${uitlijning}`}>
+      <span className="text-green-600">▲</span> {erin} <span className="text-red-600">▼</span> {eruit}
       {minuut ? <span className="text-gray-500"> {minuut}'</span> : null}
     </span>
   );
