@@ -7,7 +7,6 @@ import { WedstrijdHeader } from '../components/WedstrijdHeader';
 import { WedstrijdSamenvatting } from '../components/WedstrijdSamenvatting';
 import KwartObservaties from '../components/KwartObservaties';
 import KwartVeld from '../components/KwartVeld';
-import AutoWedstrijd from '../components/AutoWedstrijd';
 import { getKwartFormatie } from '../utils/formaties';
 import { isAfgelopen } from '../utils/klok';
 import { getKeepers, speelKwart } from '../utils/wissels';
@@ -500,14 +499,6 @@ export default function WedstrijdOpstelling({
             🧤 Zet {vasteKeeper.naam} in het doel (kwart {kwartenVoorVasteKeeper.map(i => i + 1).join(', ')})
           </button>
         )}
-
-        <AutoWedstrijd
-          wedstrijd={wedstrijd}
-          wedstrijden={wedstrijden}
-          spelers={spelers}
-          vasteKeeperId={vasteKeeper?.id}
-          onPasWedstrijdAan={onPasWedstrijdAan}
-        />
 
         {/* KWART KIEZEN */}
         <div role="group" aria-label="Kies een kwart" className="flex gap-2">
