@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Mail, Lock, User, AlertCircle, CheckCircle, Loader, Eye, EyeOff } from 'lucide-react';
 import { registerCoach, loginCoach, resetWachtwoord } from '../firebase/firebaseService';
+import { Logo } from '../components/Navigation';
 
 type Mode = 'login' | 'register' | 'reset';
 
@@ -39,7 +40,7 @@ const vertaalFout = (err: any): string => {
 };
 
 const inputClass =
-  'w-full pl-10 pr-4 py-2.5 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all';
+  'w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-base bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:opacity-50';
 
 export default function AuthScreen() {
   const [mode, setMode] = useState<Mode>('login');
@@ -107,21 +108,34 @@ export default function AuthScreen() {
   const wachtwoordTeKort = mode === 'register' && password.length > 0 && password.length < MIN_WACHTWOORD;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
+      {/* Merk, zoals in de menubalk */}
+      <div className="flex items-center gap-3 mb-6">
+        <Logo size={44} />
+        <div>
+          <p className="text-xl font-bold text-gray-900 leading-tight">Opstelling</p>
+          <p className="text-sm text-gray-500 leading-tight">Formation Manager</p>
+        </div>
+      </div>
+
+      <div className="bg-white border border-gray-200 rounded-xl shadow-sm max-w-md w-full p-5 sm:p-6">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-blue-600 mb-2">⚽ Opstelling</h1>
-          <p className="text-gray-600">
-            {mode === 'login' && 'Log in om je team te beheren'}
-            {mode === 'register' && 'Maak een account aan voor je team'}
+        <div className="mb-5">
+          <h1 className="text-xl font-bold text-gray-900">
+            {mode === 'login' && 'Inloggen'}
+            {mode === 'register' && 'Account aanmaken'}
             {mode === 'reset' && 'Wachtwoord vergeten'}
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            {mode === 'login' && 'Log in om je team en wedstrijden te beheren.'}
+            {mode === 'register' && 'Maak een account aan voor jouw team.'}
+            {mode === 'reset' && 'We sturen je een link om een nieuw wachtwoord in te stellen.'}
           </p>
         </div>
 
         {/* Foutmelding */}
         {error && (
-          <div role="alert" className="mb-6 p-4 bg-red-50 border-2 border-red-300 rounded-lg flex items-start gap-3">
+          <div role="alert" className="mb-5 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />
             <p className="text-sm text-red-700">{error}</p>
           </div>
@@ -129,7 +143,7 @@ export default function AuthScreen() {
 
         {/* Succesmelding */}
         {melding && (
-          <div role="status" className="mb-6 p-4 bg-green-50 border-2 border-green-300 rounded-lg flex items-start gap-3">
+          <div role="status" className="mb-5 p-3 bg-green-50 border border-green-200 rounded-lg flex items-start gap-3">
             <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 shrink-0" />
             <p className="text-sm text-green-700">{melding}</p>
           </div>
@@ -139,7 +153,7 @@ export default function AuthScreen() {
           {/* Naam (alleen bij registreren) */}
           {mode === 'register' && (
             <div>
-              <label htmlFor="auth-naam" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="auth-naam" className="block text-sm font-semibold text-gray-700 mb-2">
                 Jouw naam
               </label>
               <div className="relative">
@@ -161,7 +175,7 @@ export default function AuthScreen() {
 
           {/* E-mail */}
           <div>
-            <label htmlFor="auth-email" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="auth-email" className="block text-sm font-semibold text-gray-700 mb-2">
               E-mailadres
             </label>
             <div className="relative">
@@ -187,7 +201,7 @@ export default function AuthScreen() {
           {mode !== 'reset' && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label htmlFor="auth-wachtwoord" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="auth-wachtwoord" className="block text-sm font-semibold text-gray-700">
                   Wachtwoord
                 </label>
                 {mode === 'login' && (
@@ -236,16 +250,10 @@ export default function AuthScreen() {
             </div>
           )}
 
-          {mode === 'reset' && (
-            <p className="text-sm text-gray-600">
-              Vul het e-mailadres van je account in. We sturen je een link om een nieuw wachtwoord in te stellen.
-            </p>
-          )}
-
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-6"
+            className="w-full py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 !mt-6"
           >
             {loading && <Loader className="w-5 h-5 animate-spin" />}
             {knopTekst}
@@ -253,7 +261,7 @@ export default function AuthScreen() {
         </form>
 
         {/* Wisselen tussen schermen */}
-        <div className="mt-6 text-center text-sm text-gray-600">
+        <div className="mt-5 pt-5 border-t border-gray-100 text-center text-sm text-gray-600">
           {mode === 'login' && (
             <>
               Nog geen account?{' '}
@@ -278,9 +286,9 @@ export default function AuthScreen() {
         </div>
 
         {mode === 'register' && (
-          <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+          <div className="mt-4 p-3 bg-blue-50 rounded-lg">
             <p className="text-xs text-gray-600">
-              💡 Bij je account wordt een team aangemaakt. Later kun je andere coaches uitnodigen.
+              Bij je account wordt een team aangemaakt. Later kun je andere coaches uitnodigen.
             </p>
           </div>
         )}

@@ -38,9 +38,9 @@ export const DEFAULT_MENU_ITEMS: MenuItem[] = [
 // Een geopende wedstrijd hoort bij het menu-onderdeel Wedstrijden
 const menuVoor = (scherm: string) => (scherm === 'wedstrijd' ? 'wedstrijden' : scherm);
 
-function Logo() {
+export function Logo({ size = 32 }: { size?: number }) {
   return (
-    <svg width="32" height="32" viewBox="0 0 480 480" fill="none" aria-hidden="true" className="flex-shrink-0">
+    <svg width={size} height={size} viewBox="0 0 480 480" fill="none" aria-hidden="true" className="flex-shrink-0">
       <rect x="30" y="60" width="420" height="360" rx="40" stroke="#2563eb" strokeWidth="50" fill="#003d82" />
       <line x1="240" y1="60" x2="240" y2="420" stroke="white" strokeWidth="20" />
       <path d="M 120 180 Q 240 240 360 120" stroke="white" strokeWidth="20" fill="none" strokeLinecap="round" />
