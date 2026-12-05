@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Shuffle, Sparkles, Undo2, X } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { Kwart, Speler, Wedstrijd } from '../types';
 import { AutoWedstrijdResultaat, maakAutoWedstrijd } from '../utils/autoOpstelling';
 import { getGespeeldeMinuten } from '../utils/wissels';
@@ -14,12 +14,13 @@ interface Props {
   onPasWedstrijdAan: (wijzig: (w: Wedstrijd) => Wedstrijd) => void;
 }
 
-const knop = 'px-3 py-2 rounded-lg font-semibold text-sm whitespace-nowrap flex items-center gap-1';
+const link = 'px-1.5 py-1 rounded-lg font-semibold text-purple-700 hover:bg-purple-50 whitespace-nowrap';
 
-/** Eén knop die alle kwarten invult die nog niet zijn begonnen. */
+/** Eén regel om alle kwarten in te vullen die nog niet zijn begonnen. */
 export default function AutoWedstrijd({ wedstrijd, wedstrijden, spelers, vasteKeeperId, onPasWedstrijdAan }: Props) {
-  const [metWissels, setMetWissels] = useAutoMetWissels();
+  const [metWissels] = useAutoMetWissels();
   const [auto, setAuto] = useState<{ voor: Kwart[]; na: Kwart[]; variant: number; resultaat: AutoWedstrijdResultaat } | null>(null);
+  const [toonUitleg, setToonUitleg] = useState(false);
 
   const open = wedstrijd.kwarten.filter(k => !k.klok);
   if (open.length === 0) return null;
@@ -27,14 +28,14 @@ export default function AutoWedstrijd({ wedstrijd, wedstrijden, spelers, vasteKe
   // Alleen actief zolang er daarna niets aan de kwarten is veranderd
   const actief = auto && wedstrijd.kwarten === auto.na ? auto : null;
 
-  const vul = (variant: number, wissels = metWissels) => {
+  const vul = (variant: number) => {
     const voor = actief ? actief.voor : wedstrijd.kwarten;
     const resultaat = maakAutoWedstrijd({
       wedstrijd: { ...wedstrijd, kwarten: voor },
       wedstrijden,
       spelers,
       vasteKeeperId,
-      metWissels: wissels,
+      metWissels,
       variant,
       vast: actief?.resultaat.vast
     });
@@ -42,54 +43,50 @@ export default function AutoWedstrijd({ wedstrijd, wedstrijden, spelers, vasteKe
     setAuto({ voor, na: resultaat.kwarten, variant, resultaat });
   };
 
+  if (!actief) {
+    const deel = open.length < wedstrijd.kwarten.length ? ` (kwart ${open.map(k => k.nummer).join(', ')})` : '';
+    return (
+      <div className="flex justify-end -my-1">
+        <button
+          onClick={() => vul(0)}
+          title="Vult alle kwarten die nog niet zijn begonnen, op speeltijd en favoriete positie. Wat je al invulde in een half gevuld kwart blijft staan."
+          className={`${link} text-sm flex items-center gap-1`}
+        >
+          <Sparkles className="w-4 h-4" />Hele wedstrijd automatisch{deel}
+        </button>
+      </div>
+    );
+  }
+
   const naam = (id: string) => spelers.find(s => s.id.toString() === id)?.naam || '?';
   const minuten: Record<string, number> = {};
-  (actief?.na as Kwart[] | undefined)?.forEach(k => {
+  (actief.na as Kwart[]).forEach(k => {
     Object.entries(getGespeeldeMinuten(k)).forEach(([id, m]) => { minuten[id] = (minuten[id] || 0) + m; });
   });
   const speeltijd: [string, number][] = Object.entries(minuten)
     .sort((a, b) => b[1] - a[1] || naam(a[0]).localeCompare(naam(b[0])));
 
   return (
-    <div className="border border-purple-200 bg-purple-50 rounded-xl px-3 py-2 space-y-2 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => vul(actief ? actief.variant + 1 : 0)}
-          className={`${knop} bg-purple-600 text-white hover:bg-purple-700`}
-          title="Vult alle kwarten die nog niet zijn begonnen. Plekken in een half ingevuld kwart blijven staan."
-        >
-          {actief ? <Shuffle className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
-          {actief ? 'Andere suggestie' : `Hele wedstrijd automatisch${open.length < wedstrijd.kwarten.length ? ` (kwart ${open.map(k => k.nummer).join(', ')})` : ''}`}
+    <div className="text-sm -my-1">
+      <div className="flex flex-wrap items-center justify-end gap-x-1">
+        <span className="mr-auto text-gray-600">✓ Ingevuld</span>
+        <button onClick={() => setToonUitleg(!toonUitleg)} aria-expanded={toonUitleg} className={link}>
+          Waarom?
         </button>
-        <label className="flex items-center gap-1.5 text-gray-700 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={metWissels}
-            onChange={() => { const nieuw = !metWissels; setMetWissels(nieuw); if (actief) vul(actief.variant, nieuw); }}
-            className="w-4 h-4"
-          />
-          wissels halverwege
-        </label>
-        {actief && (
-          <span className="ml-auto flex items-center gap-1">
-            <button
-              onClick={() => { onPasWedstrijdAan(w => ({ ...w, kwarten: actief.voor })); setAuto(null); }}
-              className={`${knop} bg-white border border-gray-300 text-blue-700`}
-            >
-              <Undo2 className="w-4 h-4" />Ongedaan
-            </button>
-            <button onClick={() => setAuto(null)} aria-label="Sluit uitleg" className="p-2 rounded-lg">
-              <X className="w-4 h-4" />
-            </button>
-          </span>
-        )}
+        <button onClick={() => vul(actief.variant + 1)} className={link}>Anders</button>
+        <button
+          onClick={() => { onPasWedstrijdAan(w => ({ ...w, kwarten: actief.voor })); setAuto(null); setToonUitleg(false); }}
+          className={link}
+        >
+          Ongedaan
+        </button>
       </div>
 
-      {actief && (
-        <div className="text-xs text-purple-900 space-y-1.5">
+      {toonUitleg && (
+        <div className="mt-1 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-700 space-y-1.5">
           <ul className="space-y-0.5">
             {actief.resultaat.uitleg.map(({ nummer, regels }) => {
-              const kort = regels.filter(r => /^(🪑|🧤|🔄)/u.test(r));
+              const kort = regels.filter(r => /^(🪑|🧤|🔄)/u.test(r)).map(r => r.replace(/ \(\d+× keeper dit seizoen\)/, ''));
               return (
                 <li key={nummer}>
                   <strong>Kwart {nummer}:</strong> {kort.length ? kort.join(' · ') : 'iedereen speelt'}
@@ -98,8 +95,10 @@ export default function AutoWedstrijd({ wedstrijd, wedstrijden, spelers, vasteKe
             })}
           </ul>
           <p>
-            <strong>Speeltijd:</strong>{' '}
-            {speeltijd.map(([id, m]) => `${naam(id)} ${formatMin(m)}`).join(' · ')}
+            <strong>Speeltijd:</strong> {speeltijd.map(([id, m]) => `${naam(id)} ${formatMin(m)}`).join(' · ')}
+          </p>
+          <p className="text-gray-500">
+            Wissels halverwege: {metWissels ? 'aan' : 'uit'} (aan te passen bij Instellingen)
           </p>
         </div>
       )}

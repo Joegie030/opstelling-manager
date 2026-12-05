@@ -77,8 +77,8 @@ export default function KwartVeld({
   const [keuze, setKeuze] = useState<Keuze | null>(null);
   const [actie, setActie] = useState<Actie | null>(null);
   const [bekijkBegin, setBekijkBegin] = useState(false);
-  const [auto, setAuto] = useState<{ vast: Record<string, string>; variant: number; opstelling: Record<string, string>; uitleg: string[] } | null>(null);
-  const [metWissels, setMetWissels] = useAutoMetWissels();
+  const [auto, setAuto] = useState<{ vast: Record<string, string>; variant: number; opstelling: Record<string, string> } | null>(null);
+  const [metWissels] = useAutoMetWissels();
   const [, tikKlok] = useState(0);
   const bovenkant = useRef<HTMLDivElement>(null);
 
@@ -141,15 +141,13 @@ export default function KwartVeld({
   const autoActief = auto && kwart.opstelling === auto.opstelling ? auto : null;
   const gevuld = Object.values(kwart.opstelling).filter(Boolean).length;
   const posities = Object.keys(kwart.opstelling).length;
-  const autoTekst = autoActief
-    ? 'Andere suggestie'
+  const autoTitel = autoActief
+    ? 'Andere suggestie voor dit kwart'
     : gevuld > 0 && gevuld < posities
-    ? 'Vul lege plekken aan'
-    : gevuld === posities && posities > 0
-    ? 'Opnieuw automatisch'
-    : 'Automatisch invullen';
+    ? 'Vul de lege plekken automatisch'
+    : 'Vul dit kwart automatisch in, op speeltijd en favoriete positie';
 
-  const vulAutomatisch = (wissels = metWissels) => {
+  const vulAutomatisch = () => {
     const vast = autoActief
       ? autoActief.vast
       : gevuld < posities
@@ -157,25 +155,11 @@ export default function KwartVeld({
       : {};
     const variant = autoActief ? autoActief.variant + 1 : 0;
     const resultaat = maakAutoOpstelling({
-      wedstrijd, kwartIndex, spelers, wedstrijden, vasteKeeperId, vast, metWissels: wissels, variant
+      wedstrijd, kwartIndex, spelers, wedstrijden, vasteKeeperId, vast, metWissels, variant
     });
     const na = pasAutoOpstellingToe(kwart, resultaat);
     doe(na, variant > 0 ? 'Andere suggestie' : 'Automatisch ingevuld');
-    setAuto({ vast, variant, opstelling: na.opstelling, uitleg: resultaat.uitleg });
-  };
-
-  const wisselMetWissels = () => {
-    const nieuw = !metWissels;
-    setMetWissels(nieuw);
-    // Is de opstelling net automatisch gemaakt, dan meteen opnieuw met dezelfde variant
-    if (autoActief) {
-      const resultaat = maakAutoOpstelling({
-        wedstrijd, kwartIndex, spelers, wedstrijden, vasteKeeperId, vast: autoActief.vast, metWissels: nieuw, variant: autoActief.variant
-      });
-      const na = pasAutoOpstellingToe(kwart, resultaat);
-      doe(na, nieuw ? 'Met wissels halverwege' : 'Zonder wissels');
-      setAuto({ ...autoActief, opstelling: na.opstelling, uitleg: resultaat.uitleg });
-    }
+    setAuto({ vast, variant, opstelling: na.opstelling });
   };
 
   const wisselMinuut = () =>
@@ -297,7 +281,18 @@ export default function KwartVeld({
             <span className="text-xs sm:text-sm">{tijdOm ? 'Tijd is om' : `/ ${formatMin(kwart.minuten)}`}</span>
           </div>
         ) : !gestart ? (
-          formatieKeuze
+          <div className="flex flex-1 items-center gap-1.5 min-w-0">
+            {formatieKeuze}
+            <button
+              onClick={vulAutomatisch}
+              title={autoTitel}
+              aria-label={autoTitel}
+              className="px-2.5 py-2 rounded-lg font-semibold text-sm bg-white border border-purple-300 text-purple-700 hover:bg-purple-50 whitespace-nowrap flex items-center gap-1"
+            >
+              {autoActief ? <Shuffle className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+              <span className="hidden sm:inline">{autoActief ? 'Anders' : 'Auto'}</span>
+            </button>
+          </div>
         ) : (
           <h3 className="font-bold text-sm sm:text-base text-gray-900">
             Kwart {kwart.nummer} ({formatMin(kwart.minuten)} min) · afgelopen
@@ -394,28 +389,6 @@ export default function KwartVeld({
             </div>
           )}
         </div>
-
-        {!gestart && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <button
-              onClick={() => vulAutomatisch()}
-              className={`${knop} bg-purple-600 text-white hover:bg-purple-700`}
-              title="Op basis van speelminuten in deze wedstrijd en de posities waar spelers het meest stonden"
-            >
-              {autoActief ? <Shuffle className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
-              {autoTekst}
-            </button>
-            <label className="flex items-center gap-1.5 text-gray-700 cursor-pointer">
-              <input type="checkbox" checked={metWissels} onChange={wisselMetWissels} className="w-4 h-4" />
-              wissels halverwege
-            </label>
-            {autoActief && autoActief.uitleg.length > 0 && (
-              <ul className="w-full px-3 py-2 rounded-lg bg-purple-50 text-purple-900 text-xs space-y-0.5">
-                {autoActief.uitleg.map(regel => <li key={regel}>{regel}</li>)}
-              </ul>
-            )}
-          </div>
-        )}
 
         <VoetbalVeld
           formatie={formatie}

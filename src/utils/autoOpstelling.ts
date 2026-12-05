@@ -2,7 +2,7 @@ import { formaties, Kwart, Speler, Wedstrijd, Wissel } from '../types';
 import { getKwartFormatie } from './formaties';
 import { getGespeeldeWedstrijden } from './seizoen';
 import { getWisselMinuut } from './speeltijd';
-import { getGespeeldeMinuten, getKeepers, speelKwart } from './wissels';
+import { getGespeeldeMinuten, getGespeeldePosities, getKeepers, speelKwart } from './wissels';
 
 /**
  * Automatische opstelling van één kwart.
@@ -156,6 +156,14 @@ export function maakAutoOpstelling({
   const vorigeMinuten = vorig ? getGespeeldeMinuten(vorig) : null;
   const zatVorigKwartOpBank = (id: string) => !!vorigeMinuten && !vorigeMinuten[id];
   const vorigeKeepers = vorig ? new Set(getKeepers(vorig)) : new Set<string>();
+  const veldIn = (k: Kwart | undefined) =>
+    new Set(k ? getGespeeldePosities(k).filter(p => p.positie !== 'Keeper').map(p => p.spelerId) : []);
+  const veldVorig = veldIn(vorig);
+  // Een keeper speelt het kwart ervoor of erna ook in het veld (behalve de vaste keeper)
+  const veldVoorVorig = veldIn(wedstrijd.kwarten[kwartIndex - 2]);
+  const moetVeldspelen = new Set(
+    [...vorigeKeepers].filter(id => id !== vasteKeeperId?.toString() && !veldVoorVorig.has(id))
+  );
 
   // Het seizoen tot deze wedstrijd
   const historie = getGespeeldeWedstrijden(wedstrijden).filter(w => w.id !== wedstrijd.id && w.datum <= wedstrijd.datum);
@@ -194,23 +202,26 @@ export function maakAutoOpstelling({
   const vrij = posities.filter(p => !opstelling[p]);
   const kandidaten = beschikbaar.filter(id => !bezet.has(id));
   const prioriteit = kandidaten
-    .map(id => ({ id, m: minuten[id] || 0, bank: zatVorigKwartOpBank(id) ? 0 : 1, pct: seizoenPct(id), r: ruis() }))
-    .sort((a, b) => a.m - b.m || a.bank - b.bank || a.pct - b.pct || a.r - b.r);
+    .map(id => ({ id, moet: moetVeldspelen.has(id) ? 0 : 1, m: minuten[id] || 0, bank: zatVorigKwartOpBank(id) ? 0 : 1, pct: seizoenPct(id), r: ruis() }))
+    .sort((a, b) => a.moet - b.moet || a.m - b.m || a.bank - b.bank || a.pct - b.pct || a.r - b.r);
   const spelen = prioriteit.slice(0, vrij.length).map(p => p.id);
   const opBank = prioriteit.slice(vrij.length).map(p => p.id);
 
   // 2. Keeper
   if (!opstelling.Keeper && spelen.length) {
     const keeper = [...spelen]
+      .filter(id => !moetVeldspelen.has(id) || spelen.length === 1)
       .map(id => ({
         id,
         dezeWedstrijd: keeperDezeWedstrijd.has(id) ? 1 : 0,
         vorige: vorigeKeepers.has(id) ? 1 : 0,
+        // Zonder veldspel in het vorige kwart moet dat in het volgende, en dat bestaat niet altijd
+        veld: veldVorig.has(id) || !vorig ? 0 : 1,
         ervaring: seizoenKeeper[id] ? 0 : 1,
         beurten: seizoenKeeper[id] || 0,
         r: ruis()
       }))
-      .sort((a, b) => a.dezeWedstrijd - b.dezeWedstrijd || a.vorige - b.vorige || a.ervaring - b.ervaring || a.beurten - b.beurten || a.r - b.r)[0].id;
+      .sort((a, b) => a.dezeWedstrijd - b.dezeWedstrijd || a.vorige - b.vorige || a.veld - b.veld || a.ervaring - b.ervaring || a.beurten - b.beurten || a.r - b.r)[0].id;
     opstelling.Keeper = keeper;
     spelen.splice(spelen.indexOf(keeper), 1);
     uitleg.push(`🧤 ${naam(keeper)} op doel (${seizoenKeeper[keeper] || 0}× keeper dit seizoen)`);
