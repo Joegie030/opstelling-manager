@@ -24,7 +24,14 @@ export default function WedstrijdDelen({ wedstrijd, teamNaam, spelers, onSluit }
     setOnderdelen(huidig => (huidig.includes(id) ? huidig.filter(o => o !== id) : [...huidig, id]));
 
   const naarWhatsApp = () => {
-    window.open(`https://wa.me/?text=${encodeURIComponent(tekst)}`, '_blank', 'noopener');
+    const bericht = encodeURIComponent(tekst);
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1) {
+      // Op de telefoon direct de app openen. De omweg via wa.me toont eerst een
+      // tussenpagina en verminkt daarbij de emoji's tot vraagtekens.
+      window.location.href = `whatsapp://send?text=${bericht}`;
+    } else {
+      window.open(`https://web.whatsapp.com/send?text=${bericht}`, '_blank', 'noopener');
+    }
   };
 
   const deel = async () => {
