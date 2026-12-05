@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Share2 } from 'lucide-react';
 import { ALLE_THEMAS, EVALUATIE_PUNTEN, GEVOEL_BIJ_KWART } from '../types';
 import { useWedstrijd } from './WedstrijdContext';
 import WedstrijdResultaat from './WedstrijdResultaat';
+import WedstrijdVerloop from './WedstrijdVerloop';
 import WedstrijdTerugblik from './WedstrijdTerugblik';
 import WedstrijdDelen from './WedstrijdDelen';
 import { getKeepers, speelKwart } from '../utils/wissels';
@@ -10,6 +11,7 @@ import { getKeepers, speelKwart } from '../utils/wissels';
 export function WedstrijdSamenvatting() {
   const [sections, setSections] = useState({
     resultaat: true,
+    verloop: true,
     terugblik: true,
     thema: false,
     kwarten: false,
@@ -183,6 +185,16 @@ export function WedstrijdSamenvatting() {
           {sections.resultaat && (
             <div className="p-4 bg-gray-50">
               <WedstrijdResultaat wedstrijd={wedstrijd} teamNaam={teamNaam} />
+            </div>
+          )}
+        </div>
+
+        {/* ========== VERLOOP ========== */}
+        <div className="border-b-2 border-gray-200">
+          <SectionButton section="verloop" label="Wedstrijdverloop" icon="📈" />
+          {sections.verloop && (
+            <div className="p-4 bg-gray-50">
+              <WedstrijdVerloop wedstrijd={wedstrijd} teamNaam={teamNaam} spelers={spelers} />
             </div>
           )}
         </div>
