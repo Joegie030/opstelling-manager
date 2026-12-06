@@ -255,7 +255,8 @@ export default function KwartVeld({
       : 'Tik wie op deze plek komt';
   const gekozenId = !keuze ? '' : keuze.soort === 'bank' ? keuze.spelerId : veld[keuze.positie];
 
-  const formatieKeuze = (
+  // Na de wedstrijd ligt de formatie vast: dan geen keuze meer tonen
+  const formatieKeuze = isGespeeld(wedstrijd) ? null : (
     <select
       value={formatie}
       onChange={e => { setKeuze(null); onUpdateKwartFormatie(kwartIndex, e.target.value as FormatieId); }}
