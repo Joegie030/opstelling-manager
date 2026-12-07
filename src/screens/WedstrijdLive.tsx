@@ -80,8 +80,18 @@ export default function WedstrijdLive({
       <div className="bg-gray-900 text-white rounded-xl p-3 shadow-sm">
         <div className="flex items-center justify-between text-xs font-semibold text-gray-300">
           <span>{fase === 'afgelopen' ? 'Eindstand' : `Kwart ${kwart.nummer}`}</span>
-          <span className={fase === 'live' ? 'text-green-400' : ''}>
-            {fase === 'live' && '● '}{FASE_LABEL[fase]}
+          <span className="flex items-center gap-3">
+            <span className={fase === 'live' ? 'text-green-400' : ''}>
+              {fase === 'live' && '● '}{FASE_LABEL[fase]}
+            </span>
+            {fase !== 'afgelopen' && (
+              <button
+                onClick={onNaarOpstelling}
+                className="flex items-center gap-1 px-2 py-1 -my-1 rounded-md border border-gray-600 text-gray-200 hover:bg-gray-800"
+              >
+                <ClipboardList className="w-3.5 h-3.5" />Voorbereiding
+              </button>
+            )}
           </span>
         </div>
         <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
@@ -152,26 +162,18 @@ export default function WedstrijdLive({
         <WedstrijdVerloop wedstrijd={wedstrijd} teamNaam={teamNaam} spelers={spelers} />
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        {fase !== 'afgelopen' && (
-          <button
-            onClick={onNaarOpstelling}
-            className="px-3 py-3 rounded-xl bg-white border border-gray-300 text-blue-700 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-blue-50"
-          >
-            <ClipboardList className="w-4 h-4" />Opstelling aanpassen
-          </button>
-        )}
+      <div className="flex gap-2">
         {fase !== 'afgelopen' && (
           <button
             onClick={rondAf}
-            className="px-3 py-3 rounded-xl bg-white border border-red-300 text-red-700 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-red-50"
+            className="flex-1 px-3 py-3 rounded-xl bg-white border border-red-300 text-red-700 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-red-50 whitespace-nowrap"
           >
             <Flag className="w-4 h-4" />Wedstrijd afronden
           </button>
         )}
         <button
           onClick={onSluiten}
-          className="col-span-2 px-3 py-3 rounded-xl bg-white border border-gray-300 text-blue-700 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-blue-50"
+          className="flex-1 px-3 py-3 rounded-xl bg-white border border-gray-300 text-blue-700 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-blue-50 whitespace-nowrap"
         >
           <ArrowLeft className="w-4 h-4" />Alle wedstrijden
         </button>
