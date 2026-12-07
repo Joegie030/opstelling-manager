@@ -1,6 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { BarChart3, Calendar, Check, ChevronDown, LogOut, Settings, Users } from 'lucide-react';
 import { TeamInfo } from './TeamSelectorDropdown';
+import { volledigeTeamNaam } from '../utils/formatters';
 import { APP_NAAM, APP_ONDERTITEL } from '../config/app';
 
 interface MenuItem {
@@ -135,7 +136,7 @@ export function Navigation({
                     onClick={() => { onSelectTeam?.(team.teamId); setOpen(null); }}
                     className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-800 hover:bg-gray-50"
                   >
-                    <span className={team.teamId === selectedTeamId ? 'font-bold text-blue-700' : ''}>{team.teamNaam}</span>
+                    <span className={team.teamId === selectedTeamId ? 'font-bold text-blue-700' : ''}>{volledigeTeamNaam(team.clubNaam ?? '', team.teamNaam)}</span>
                     {team.teamId === selectedTeamId && <Check className="w-4 h-4 text-blue-700" />}
                   </button>
                 ))}
