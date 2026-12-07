@@ -93,6 +93,8 @@ export function maakDeelTekst(
           return `🏁 Eindstand ${uitslag?.tekst.replace(' – ', '-') ?? ''}`;
         case 'wissel':
           return `🔄 ${m.minuut ? `${m.minuut}' ` : ''}${wisselTekst(m)}`;
+        case 'keeper':
+          return `🧤 Keeper: ${naamVan(spelers, Number(m.spelerId))}`;
         case 'doelpunt': {
           const minuut = m.minuut ? `${m.minuut}' ` : '';
           return m.doelpunt.type === 'eigen'
@@ -102,7 +104,9 @@ export function maakDeelTekst(
       }
     };
     const wisselTekst = (m: { erinId: string; eruitId: string }) =>
-      `${naamVan(spelers, Number(m.erinId))} voor ${naamVan(spelers, Number(m.eruitId))}`;
+      m.eruitId
+        ? `${naamVan(spelers, Number(m.erinId))} voor ${naamVan(spelers, Number(m.eruitId))}`
+        : `${naamVan(spelers, Number(m.erinId))} erin`;
 
     // Zonder doelpunten of wissels valt er niets te vertellen
     if (momenten.some(m => m.soort === 'doelpunt' || m.soort === 'wissel')) {
@@ -110,7 +114,7 @@ export function maakDeelTekst(
       momenten.forEach((m, idx) => {
         const vorige = momenten[idx - 1];
         // Wissels op hetzelfde moment samen op één regel
-        if (m.soort === 'wissel' && vorige?.soort === 'wissel' && vorige.minuut === m.minuut) {
+        if (m.soort === 'wissel' && vorige?.soort === 'wissel' && vorige.minuut === m.minuut && !!vorige.bijStart === !!m.bijStart) {
           verloop[verloop.length - 1] += `, ${wisselTekst(m)}`;
         } else {
           verloop.push(regelVoor(m));
