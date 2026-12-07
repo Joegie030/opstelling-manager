@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, X, Trash2, ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
+import { ArrowLeft, X, Trash2, ChevronDown, ChevronUp, ClipboardList, Flag, Play, RotateCcw } from 'lucide-react';
 import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, formaties } from '../types';
 import Doelpunten from '../components/Doelpunten';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
@@ -9,6 +9,10 @@ import KwartObservaties from '../components/KwartObservaties';
 import KwartVeld from '../components/KwartVeld';
 import { getKwartFormatie } from '../utils/formaties';
 import { isAfgelopen } from '../utils/klok';
+import { getActiefKwart, getWedstrijdFase, heropenWedstrijd, rondWedstrijdAf } from '../utils/fase';
+import { startKlok } from '../utils/klok';
+import { isGespeeld } from '../utils/uitslag';
+import WedstrijdDelen from '../components/WedstrijdDelen';
 import { getKeepers, speelKwart } from '../utils/wissels';
 import { formatMin, getWisselMinuut } from '../utils/speeltijd';
 import { kanVasteKeeperInDoel, plaatsSpeler } from '../utils/keeper';
@@ -39,6 +43,8 @@ interface Props {
   onUpdateWedstrijdThemas: (themas: string[]) => void;
   onUpdateKwartThemaBeoordeling: (kwartIndex: number, themaId: string, beoordeling: 'goed' | 'beter' | null) => void;
   onUpdateKwartObservaties: (kwartIndex: number, observaties: string[]) => void;
+  /** Naar het scherm voor langs de lijn. */
+  onNaarLive: () => void;
   onSluiten: () => void;
 }
 
@@ -67,17 +73,27 @@ export default function WedstrijdOpstelling({
   onUpdateWedstrijdThemas,
   onUpdateKwartThemaBeoordeling,
   onUpdateKwartObservaties,
+  onNaarLive,
   onSluiten
 }: Props) {
   
-  const [actiefKwart, setActiefKwart] = useState(() => {
-    // Open het kwart dat bezig is of hierna komt, zodat je langs de lijn meteen verder kunt
-    const laatste = wedstrijd.kwarten.map(k => !!k.klok).lastIndexOf(true);
-    const volgende = wedstrijd.kwarten[laatste]?.klok?.beeindigd ? laatste + 1 : laatste;
-    return Math.min(Math.max(volgende, 0), wedstrijd.kwarten.length - 1);
-  });
+  // Open het kwart dat bezig is of hierna komt, zodat je langs de lijn meteen verder kunt
+  const [actiefKwart, setActiefKwart] = useState(() => getActiefKwart(wedstrijd));
   // Geldt voor alle kwarten: wat je openklapt, blijft open als je van kwart wisselt
   const [evaluatieOpen, setEvaluatieOpen] = useState(false);
+  const [delenOpen, setDelenOpen] = useState(false);
+  const fase = getWedstrijdFase(wedstrijd);
+
+  const startWedstrijd = () => {
+    onPasWedstrijdAan(w => startKlok(w, 0, Date.now()));
+    onNaarLive();
+  };
+
+  const rondAf = () => {
+    if (!window.confirm('Wedstrijd afronden? De stand wordt de eindstand.')) return;
+    onPasWedstrijdAan(w => rondWedstrijdAf(w, Date.now()));
+    setDelenOpen(true);
+  };
   const [regelchecksOpen, setRegelchecksOpen] = useState(false);
   const [selectieModal, setSelectieModal] = useState<{ open: boolean; kwartIndex: number; positie: string }>({ open: false, kwartIndex: 0, positie: '' });
   
@@ -491,6 +507,24 @@ export default function WedstrijdOpstelling({
           verwijderAfwezigeUitOpstelling={verwijderAfwezigeUitOpstelling}
         />
 
+        {/* FASE: van voorbereiden naar langs de lijn, en afronden */}
+        {fase === 'voorbereiding' && !isGespeeld(wedstrijd) && (
+          <button
+            onClick={startWedstrijd}
+            className="w-full px-4 py-4 bg-green-600 text-white rounded-xl hover:bg-green-700 font-bold text-base flex items-center justify-center gap-2 shadow-sm"
+          >
+            <Play className="w-5 h-5" />Start wedstrijd
+          </button>
+        )}
+        {(fase === 'live' || fase === 'rust') && (
+          <button
+            onClick={onNaarLive}
+            className="w-full px-4 py-4 bg-green-600 text-white rounded-xl hover:bg-green-700 font-bold text-base flex items-center justify-center gap-2 shadow-sm"
+          >
+            <span aria-hidden>●</span>Wedstrijd is bezig – naar live
+          </button>
+        )}
+
         {vasteKeeper && kwartenVoorVasteKeeper.length > 0 && (
           <button
             onClick={() => kwartenVoorVasteKeeper.forEach(i => onUpdateOpstelling(i, 'Keeper', vasteKeeper.id.toString()))}
@@ -549,6 +583,7 @@ export default function WedstrijdOpstelling({
                 onNaarVolgendKwart={() => setActiefKwart(kwartIndex + 1)}
               >
                 <Doelpunten
+                  teamNaam={teamNaam}
                   kwartIndex={kwartIndex}
                   wedstrijd={wedstrijd}
                   spelers={spelers}
@@ -746,6 +781,26 @@ export default function WedstrijdOpstelling({
             );
           })()}
         </div>
+
+        {fase !== 'afgelopen' ? (
+          <button
+            onClick={rondAf}
+            className="w-full px-4 py-3 flex items-center justify-center gap-2 bg-white border border-red-300 text-red-700 font-semibold rounded-xl hover:bg-red-50 transition-colors"
+          >
+            <Flag className="w-5 h-5" />Wedstrijd afronden
+          </button>
+        ) : wedstrijd.afgerond && (
+          <button
+            onClick={() => onPasWedstrijdAan(heropenWedstrijd)}
+            className="w-full px-4 py-2 flex items-center justify-center gap-2 text-sm text-gray-600 font-semibold rounded-xl hover:bg-gray-100 transition-colors"
+          >
+            <RotateCcw className="w-4 h-4" />Afronding ongedaan maken
+          </button>
+        )}
+
+        {delenOpen && (
+          <WedstrijdDelen wedstrijd={wedstrijd} teamNaam={teamNaam} spelers={spelers} onSluit={() => setDelenOpen(false)} />
+        )}
 
         <button
           onClick={onSluiten}

@@ -6,10 +6,10 @@ export interface Uitslag {
   tekst: string;  // Thuisploeg voorop, bijv. "2 – 1"
 }
 
-/** De coach heeft het laatste kwart afgesloten met "Einde wedstrijd". */
-function isAfgesloten(wedstrijd: Wedstrijd): boolean {
+/** De coach heeft het laatste kwart afgesloten met "Einde wedstrijd", of de wedstrijd afgerond. */
+export function isAfgesloten(wedstrijd: Wedstrijd): boolean {
   const kwarten = wedstrijd.kwarten || [];
-  return !!kwarten[kwarten.length - 1]?.klok?.beeindigd;
+  return !!wedstrijd.afgerond || !!kwarten[kwarten.length - 1]?.klok?.beeindigd;
 }
 
 /** Datum als jjjj-mm-dd in de tijd van de telefoon zelf. */
