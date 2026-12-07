@@ -83,13 +83,13 @@ export default function CoachInviteForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="coach@example.com"
-            className="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
+            className="flex-1 min-w-0 px-3 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-600"
             disabled={isLoading}
           />
           <button
             type="submit"
             disabled={isLoading || !email.trim()}
-            className={`px-6 py-2 rounded-lg font-semibold transition-all ${
+            className={`shrink-0 px-4 py-2 rounded-lg font-semibold whitespace-nowrap transition-all ${
               isLoading || !email.trim()
                 ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
                 : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
@@ -137,11 +137,11 @@ export default function CoachInviteForm({
                 type="text"
                 value={inviteLink}
                 readOnly
-                className="flex-1 bg-transparent text-sm text-gray-600 outline-none overflow-hidden"
+                className="flex-1 min-w-0 bg-transparent text-sm text-gray-600 outline-none overflow-hidden"
               />
               <button
                 onClick={() => copyToClipboard(inviteLink)}
-                className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition-all whitespace-nowrap"
+                className="shrink-0 px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition-all whitespace-nowrap"
               >
                 {copiedLink ? (
                   <Check className="w-4 h-4" />
