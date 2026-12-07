@@ -4,7 +4,8 @@ import { getVerloop } from '../utils/verloop';
 type Regel =
   | { soort: 'markering'; tekst: string }
   | { soort: 'doelpunt'; links: boolean; naam: string; assist?: string; minuut?: number; stand: string }
-  | { soort: 'wissel'; links: boolean; erin: string; eruit: string; minuut?: number };
+  | { soort: 'wissel'; links: boolean; erin: string; eruit: string; minuut?: number }
+  | { soort: 'keeper'; links: boolean; naam: string };
 
 const MARKERINGEN = { start: 'Start wedstrijd', einde: 'Einde wedstrijd' };
 
@@ -31,8 +32,10 @@ export default function WedstrijdVerloop({
   const naamVan = (id: string) => spelers.find(s => s.id.toString() === id)?.naam ?? '?';
 
   const regels: Regel[] = momenten.map(m =>
-    m.soort === 'wissel'
-      ? { soort: 'wissel', links: isThuis, erin: naamVan(m.erinId), eruit: naamVan(m.eruitId), minuut: m.minuut }
+    m.soort === 'keeper'
+      ? { soort: 'keeper', links: isThuis, naam: naamVan(m.spelerId) }
+      : m.soort === 'wissel'
+      ? { soort: 'wissel', links: isThuis, erin: naamVan(m.erinId), eruit: m.eruitId ? naamVan(m.eruitId) : '', minuut: m.minuut }
       : m.soort === 'doelpunt'
       ? {
           soort: 'doelpunt',
@@ -62,6 +65,12 @@ export default function WedstrijdVerloop({
                 <span className="bg-gray-700 text-white text-xs font-semibold rounded-full px-3 py-0.5 whitespace-nowrap">
                   {r.tekst}
                 </span>
+              </li>
+            ) : r.soort === 'keeper' ? (
+              <li key={idx} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">
+                {r.links ? <span className="min-w-0 break-words text-right text-gray-600">Keeper: {r.naam}</span> : <span />}
+                <span className="relative bg-white px-0.5" aria-label="Keeper">🧤</span>
+                {r.links ? <span /> : <span className="min-w-0 break-words text-left text-gray-600">Keeper: {r.naam}</span>}
               </li>
             ) : r.soort === 'wissel' ? (
               <li key={idx} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">
@@ -98,7 +107,7 @@ function GoalTekst({ naam, assist, minuut, uitlijning }: { naam: string; assist?
 function WisselTekst({ erin, eruit, minuut, uitlijning }: { erin: string; eruit: string; minuut?: number; uitlijning: string }) {
   return (
     <span className={`min-w-0 break-words text-gray-600 ${uitlijning}`}>
-      <span className="text-green-600">▲</span> {erin} <span className="text-red-600">▼</span> {eruit}
+      <span className="text-green-600">▲</span> {erin}{eruit && <> <span className="text-red-600">▼</span> {eruit}</>}
       {minuut ? <span className="text-gray-500"> {minuut}'</span> : null}
     </span>
   );

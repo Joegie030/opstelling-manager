@@ -19,7 +19,36 @@ export type VerloopMoment =
       minuut?: number;  // Minuut in de hele wedstrijd; alleen als de wissel met de klok is gedaan
       erinId: string;
       eruitId: string;
-    };
+      bijStart?: boolean;  // Gewisseld tussen twee kwarten
+    }
+  | { soort: 'keeper'; spelerId: string };  // Nieuwe keeper bij de start van een kwart
+
+/**
+ * Wie er tussen twee kwarten in en uit gaat: het veld aan het eind van het vorige kwart
+ * tegenover de beginopstelling van het nieuwe. Wie nieuw op een plek staat, komt in voor
+ * wie daar stond (als die eruit gaat); de rest op volgorde. Alleen van plek ruilen telt niet.
+ */
+export function getKwartWissels(was: Record<string, string>, wordt: Record<string, string>): { erinId: string; eruitId: string }[] {
+  const waren = new Set(Object.values(was).filter(Boolean));
+  const worden = new Set(Object.values(wordt).filter(Boolean));
+  const erin = Object.entries(wordt).filter(([, id]) => id && !waren.has(id));
+  const eruit = new Set([...waren].filter(id => !worden.has(id)));
+
+  const paren: { erinId: string; eruitId: string }[] = [];
+  const zonderPlek: string[] = [];
+  erin.forEach(([positie, erinId]) => {
+    const vorige = was[positie];
+    if (vorige && eruit.has(vorige)) {
+      paren.push({ erinId, eruitId: vorige });
+      eruit.delete(vorige);
+    } else {
+      zonderPlek.push(erinId);
+    }
+  });
+  const overig = [...eruit];
+  zonderPlek.forEach((erinId, i) => paren.push({ erinId, eruitId: overig[i] ?? '' }));
+  return paren;
+}
 
 /**
  * De momenten van de wedstrijd op volgorde, van aftrap tot einde.
@@ -39,7 +68,13 @@ export function getVerloop(wedstrijd: Wedstrijd): VerloopMoment[] {
   let eigen = 0;
   let tegen = 0;
   kwarten.slice(0, laatsteKwart + 1).forEach((kwart, i) => {
-    if (i > 0) momenten.push({ soort: 'kwart', nummer: kwart.nummer });
+    if (i > 0) {
+      momenten.push({ soort: 'kwart', nummer: kwart.nummer });
+      const was = speelKwart(kwarten[i - 1]).veld;
+      getKwartWissels(was, kwart.opstelling).forEach(w => momenten.push({ soort: 'wissel', ...w, bijStart: true }));
+      const keeper = kwart.opstelling.Keeper;
+      if (keeper && keeper !== was.Keeper) momenten.push({ soort: 'keeper', spelerId: keeper });
+    }
 
     // Doelpunten en wissels op volgorde van tijd (in minuten sinds de start van het kwart).
     // Een doelpunt zonder minuut houdt de tijd van het doelpunt ervoor, zodat de volgorde van invoer blijft.
