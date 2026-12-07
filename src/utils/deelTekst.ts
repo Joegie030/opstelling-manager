@@ -1,4 +1,4 @@
-import { ALLE_THEMAS, GEVOEL_BIJ_KWART, Speler, Wedstrijd } from '../types';
+import { ALLE_THEMAS, Doelpunt, GEVOEL_BIJ_KWART, Speler, Wedstrijd } from '../types';
 import { formatDag } from './formatters';
 import { getUitslag, isGespeeld } from './uitslag';
 import { telEvaluatie } from './observaties';
@@ -20,6 +20,23 @@ export const DEEL_ONDERDELEN: { id: DeelOnderdeel; label: string; standaard: boo
 ];
 
 const naamVan = (spelers: Speler[], id?: number) => spelers.find(s => s.id === id)?.naam ?? 'Onbekend';
+
+const assistTekst = (spelers: Speler[], doelpunt: Doelpunt) =>
+  doelpunt.assistId ? ` (assist ${naamVan(spelers, doelpunt.assistId)})` : '';
+
+/** Kort bericht voor WhatsApp direct na een doelpunt, met de stand op dat moment. */
+export function maakDoelpuntTekst(wedstrijd: Wedstrijd, teamNaam: string, spelers: Speler[], doelpunt: Doelpunt): string {
+  const tegenstander = wedstrijd.tegenstander || 'Tegenstander';
+  const [thuis, uit] = wedstrijd.thuisUit === 'uit' ? [tegenstander, teamNaam] : [teamNaam, tegenstander];
+  const moment = getVerloop(wedstrijd).find(m => m.soort === 'doelpunt' && m.doelpunt.id === doelpunt.id);
+  const stand = moment?.soort === 'doelpunt' ? moment.stand : getUitslag(wedstrijd)?.tekst.replace(' – ', '-') ?? '';
+  const minuut = moment?.soort === 'doelpunt' && moment.minuut ? `${moment.minuut}' ` : '';
+  const wie =
+    doelpunt.type === 'eigen'
+      ? `⚽ ${minuut}${doelpunt.spelerId ? naamVan(spelers, doelpunt.spelerId) : teamNaam}${assistTekst(spelers, doelpunt)}`
+      : `🥅 ${minuut}${tegenstander}`;
+  return [`${doelpunt.type === 'eigen' ? '🎉 *GOAL!*' : 'Tegendoelpunt'}`, `${thuis} – ${uit}: *${stand}*`, wie].join('\n');
+}
 
 /** Kwart-stand met de thuisploeg voorop, net als de uitslag. */
 const stand = (wedstrijd: Wedstrijd, eigen: number, tegen: number) =>
@@ -76,16 +93,20 @@ export function maakDeelTekst(
           return `🏁 Eindstand ${uitslag?.tekst.replace(' – ', '-') ?? ''}`;
         case 'wissel':
           return `🔄 ${m.minuut ? `${m.minuut}' ` : ''}${wisselTekst(m)}`;
+        case 'keeper':
+          return `🧤 Keeper: ${naamVan(spelers, Number(m.spelerId))}`;
         case 'doelpunt': {
           const minuut = m.minuut ? `${m.minuut}' ` : '';
           return m.doelpunt.type === 'eigen'
-            ? `⚽ ${minuut}*${m.stand}* ${naamVan(spelers, m.doelpunt.spelerId)}`
+            ? `⚽ ${minuut}*${m.stand}* ${naamVan(spelers, m.doelpunt.spelerId)}${assistTekst(spelers, m.doelpunt)}`
             : `🥅 ${minuut}*${m.stand}* ${tegenstanderNaam}`;
         }
       }
     };
     const wisselTekst = (m: { erinId: string; eruitId: string }) =>
-      `${naamVan(spelers, Number(m.erinId))} voor ${naamVan(spelers, Number(m.eruitId))}`;
+      m.eruitId
+        ? `${naamVan(spelers, Number(m.erinId))} voor ${naamVan(spelers, Number(m.eruitId))}`
+        : `${naamVan(spelers, Number(m.erinId))} erin`;
 
     // Zonder doelpunten of wissels valt er niets te vertellen
     if (momenten.some(m => m.soort === 'doelpunt' || m.soort === 'wissel')) {
@@ -93,7 +114,7 @@ export function maakDeelTekst(
       momenten.forEach((m, idx) => {
         const vorige = momenten[idx - 1];
         // Wissels op hetzelfde moment samen op één regel
-        if (m.soort === 'wissel' && vorige?.soort === 'wissel' && vorige.minuut === m.minuut) {
+        if (m.soort === 'wissel' && vorige?.soort === 'wissel' && vorige.minuut === m.minuut && !!vorige.bijStart === !!m.bijStart) {
           verloop[verloop.length - 1] += `, ${wisselTekst(m)}`;
         } else {
           verloop.push(regelVoor(m));

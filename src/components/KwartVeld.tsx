@@ -40,6 +40,8 @@ interface Props {
   onUpdateKwartFormatie: (kwartIndex: number, formatie: FormatieId) => void;
   onKiesUitLijst: (positie: string) => void;
   onNaarVolgendKwart: () => void;
+  /** Voorbereiden: geen klokknoppen, die horen bij het live scherm. Standaard live. */
+  modus?: 'voorbereiden' | 'live';
   /** Komt direct onder de bank. */
   children?: ReactNode;
 }
@@ -72,12 +74,15 @@ export default function KwartVeld({
   onUpdateKwartFormatie,
   onKiesUitLijst,
   onNaarVolgendKwart,
+  modus = 'live',
   children
 }: Props) {
   const kwart = wedstrijd.kwarten[kwartIndex];
   const [keuze, setKeuze] = useState<Keuze | null>(null);
   const [actie, setActie] = useState<Actie | null>(null);
   const [bekijkBegin, setBekijkBegin] = useState(false);
+  // In de voorbereiding kun je de klok alleen achteraf nog corrigeren
+  const [klokCorrigeren, setKlokCorrigeren] = useState(false);
   const [auto, setAuto] = useState<{ vast: Record<string, string>; variant: number; opstelling: Record<string, string> } | null>(null);
   const [metWissels] = useAutoMetWissels();
   const [, tikKlok] = useState(0);
@@ -93,6 +98,7 @@ export default function KwartVeld({
   const toontBegin = !gestart || bekijkBegin;
   // Een gespeelde wedstrijd start je niet meer met de klok en vul je niet meer automatisch in
   const kanStarten = gestart || !isGespeeld(wedstrijd);
+  const klokKnoppen = modus === 'live' || klokCorrigeren;
 
   const klokTikt = loopt && !afgelopen;
   useEffect(() => {
@@ -305,7 +311,7 @@ export default function KwartVeld({
           </h3>
         )}
 
-        {!afgelopen && kanStarten && (
+        {klokKnoppen && !afgelopen && kanStarten && (
           <div className="flex items-center gap-1.5">
             {gestart && (
               <>
@@ -344,7 +350,7 @@ export default function KwartVeld({
           </div>
         )}
 
-        {gestart && !afgelopen && !loopt && !tijdOm && (
+        {klokKnoppen && gestart && !afgelopen && !loopt && !tijdOm && (
           <div className="w-full flex items-center justify-end gap-1.5">
             {!heeftWisselsMetMinuut && (
               <button onClick={() => onPasWedstrijdAan(w => wisKlok(w, kwartIndex))} className={kleineKnop}>
@@ -354,9 +360,14 @@ export default function KwartVeld({
             <EindeKnop kwartNummer={kwart.nummer} isLaatste={isLaatste} onClick={beeindig} />
           </div>
         )}
-        {gestart && afgelopen && !isLaterKwartGestart(wedstrijd, kwartIndex) && (
+        {klokKnoppen && gestart && afgelopen && !isLaterKwartGestart(wedstrijd, kwartIndex) && (
           <button onClick={() => onPasWedstrijdAan(w => heropenKwart(w, kwartIndex))} className={kleineKnop}>
             Weer openen
+          </button>
+        )}
+        {modus === 'voorbereiden' && gestart && (
+          <button onClick={() => setKlokCorrigeren(!klokCorrigeren)} aria-pressed={klokCorrigeren} className={kleineKnop}>
+            {klokCorrigeren ? 'Klaar' : 'Klok corrigeren'}
           </button>
         )}
       </div>

@@ -4,6 +4,7 @@ import { Wedstrijd } from '../types';
 import { formatDag, getTypeNaam } from '../utils/formatters';
 import { getVeldType, normaliseerFormatie } from '../utils/formaties';
 import { getUitslag, isGespeeld } from '../utils/uitslag';
+import { getActiefKwart, getWedstrijdFase } from '../utils/fase';
 import { GeplandeWedstrijd, isGewijzigdInAgenda, koppelAgenda } from '../utils/agenda';
 import { AgendaStatus } from '../hooks/useAgenda';
 import AgendaOverzicht from '../components/AgendaOverzicht';
@@ -50,8 +51,16 @@ export default function WedstrijdOverzicht({
   const [filterOpen, setFilterOpen] = useState(false);
   const [menuVoor, setMenuVoor] = useState<number | null>(null);
 
+  // Een wedstrijd die bezig is, staat altijd bovenaan, ongeacht datum of filter
+  const isBezig = (w: Wedstrijd) => {
+    const fase = getWedstrijdFase(w);
+    return fase === 'live' || fase === 'rust';
+  };
+  const liveWedstrijden = wedstrijden.filter(isBezig);
+
   // Filter wedstrijden op type
   const gefilterdWedstrijden = wedstrijden.filter(w => {
+    if (isBezig(w)) return false;
     if (typeFilter === 'all') return true;
     return w.type === typeFilter;
   });
@@ -86,15 +95,19 @@ export default function WedstrijdOverzicht({
     }
   };
 
-  const WedstrijdCard = ({ wedstrijd, isConcept = false }: { wedstrijd: Wedstrijd; isConcept?: boolean }) => {
+  const WedstrijdCard = ({ wedstrijd, isConcept = false, isLive = false }: { wedstrijd: Wedstrijd; isConcept?: boolean; isLive?: boolean }) => {
     const isThuis = wedstrijd.thuisUit !== 'uit';
-    const uitslag = getUitslag(wedstrijd);
+    const fase = getWedstrijdFase(wedstrijd);
+    const kwartNummer = wedstrijd.kwarten[getActiefKwart(wedstrijd)]?.nummer ?? 1;
+    // Live altijd een stand, ook bij 0 – 0
+    const uitslag = getUitslag(wedstrijd) ?? (isLive ? { eigen: 0, tegen: 0, tekst: '0 – 0' } : null);
     const inAgenda = bijWedstrijd.get(wedstrijd.id);
     const menuOpen = menuVoor === wedstrijd.id;
     const resultaat = !uitslag ? null : uitslag.eigen > uitslag.tegen ? 'W' : uitslag.eigen < uitslag.tegen ? 'V' : 'G';
     const uitslagKleur = resultaat === 'W' ? 'bg-green-600' : resultaat === 'V' ? 'bg-red-600' : 'bg-gray-600';
     const streepKleur =
-      isConcept ? 'border-l-amber-400'
+      isLive ? 'border-l-green-500'
+      : isConcept ? 'border-l-amber-400'
       : resultaat === 'W' ? 'border-l-green-500'
       : resultaat === 'V' ? 'border-l-red-500'
       : resultaat === 'G' ? 'border-l-gray-400'
@@ -118,6 +131,11 @@ export default function WedstrijdOverzicht({
         >
           {/* Rij 1: datum · tijd · thuis/uit · type */}
           <div className="flex items-center gap-x-1.5 gap-y-1 flex-wrap text-xs text-gray-600 mb-1.5">
+            {isLive && (
+              <span className="font-bold text-green-700 whitespace-nowrap">
+                {fase === 'live' ? `● Live · kwart ${kwartNummer}` : `Rust · na kwart ${kwartNummer - 1}`}
+              </span>
+            )}
             <span className="font-semibold text-gray-700">
               {formatDag(wedstrijd.datum) || wedstrijd.datum}{wedstrijd.tijd && ` · ${wedstrijd.tijd}`}
             </span>
@@ -194,15 +212,15 @@ export default function WedstrijdOverzicht({
     );
   };
 
-  const Sectie = ({ titel, lijst, badge, concept = false }: { titel: string; lijst: Wedstrijd[]; badge: string; concept?: boolean }) =>
+  const Sectie = ({ titel, lijst, badge, concept = false, live = false }: { titel: string; lijst: Wedstrijd[]; badge: string; concept?: boolean; live?: boolean }) =>
     lijst.length === 0 ? null : (
       <div>
         <div className="flex items-center gap-2 mb-2">
-          <h3 className="text-sm font-bold uppercase tracking-wide text-gray-500">{titel}</h3>
+          <h3 className={`text-sm font-bold uppercase tracking-wide ${live ? 'text-green-700' : 'text-gray-500'}`}>{titel}</h3>
           <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${badge}`}>{lijst.length}</span>
         </div>
         <div className="grid gap-2 lg:grid-cols-2">
-          {lijst.map(w => <WedstrijdCard key={w.id} wedstrijd={w} isConcept={concept} />)}
+          {lijst.map(w => <WedstrijdCard key={w.id} wedstrijd={w} isConcept={concept} isLive={live} />)}
         </div>
       </div>
     );
@@ -269,6 +287,8 @@ export default function WedstrijdOverzicht({
         </div>
       )}
 
+      <Sectie titel="● Live" lijst={liveWedstrijden} badge="bg-green-100 text-green-800" live />
+
       <AgendaOverzicht
         status={agendaStatus}
         nieuw={nieuw}
@@ -283,7 +303,7 @@ export default function WedstrijdOverzicht({
       <Sectie titel="Gespeeld" lijst={gespeeldeWedstrijden} badge="bg-gray-200 text-gray-700" />
 
       {/* Geen wedstrijden na filter */}
-      {gefilterdWedstrijden.length === 0 && (
+      {gefilterdWedstrijden.length === 0 && liveWedstrijden.length === 0 && (
         <div className="text-center py-12">
           <p className="text-gray-500 text-lg mb-4">Geen wedstrijden gevonden</p>
           <p className="text-gray-400 text-sm">

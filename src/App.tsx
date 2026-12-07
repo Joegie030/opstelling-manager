@@ -1,6 +1,6 @@
 import { Fragment, useState, useEffect, useRef } from 'react';
 import { LogOut, Loader } from 'lucide-react';
-import { Speler, Wedstrijd, Kwart, LeeftijdId, formaties, CoachInvite } from './types';
+import { Speler, Wedstrijd, Kwart, LeeftijdId, formaties, CoachInvite, Doelpunt, FormatieId } from './types';
 import TeamBeheer from './screens/TeamBeheer.tsx';
 import StatistiekenTabs from './screens/StatistiekenTabs';
 import WedstrijdOverzicht from './screens/WedstrijdOverzicht.tsx';
@@ -17,6 +17,7 @@ import {
   getTeam,
   getSpelers, 
   getWedstrijden,
+  onWedstrijdenChange,
   saveSpelers, 
   saveTeamInfo,
   saveStandaardTeam,
@@ -35,7 +36,7 @@ import {
   removeCoachFromTeam,
   getPendingInvitesByTeam
 } from './firebase/firebaseService';
-import { formatDag, getFormatieNaam } from './utils/formatters';
+import { formatDag, getFormatieNaam, volledigeTeamNaam } from './utils/formatters';
 import { bepaalStandaardTeam, laadTeamInfo, TeamInfo } from './utils/teamData';
 import { normaliseerFormatie, verdeelFormaties, wijzigKwartFormatie } from './utils/formaties';
 import { formatMin, getStandaardMinuten, LEEFTIJDEN } from './utils/speeltijd';
@@ -46,6 +47,8 @@ import { useAgenda } from './hooks/useAgenda';
 import AgendaInstelling from './components/AgendaInstelling';
 import OpslagMelding from './components/OpslagMelding';
 import { isGespeeld } from './utils/uitslag';
+import { getWedstrijdFase } from './utils/fase';
+import WedstrijdLive from './screens/WedstrijdLive';
 
 function App() {
   // Auth state
@@ -88,6 +91,8 @@ function App() {
   const [agendaUrl, setAgendaUrl] = useState<string | null>(null);
   const { agenda, status: agendaStatus, vernieuw: vernieuwAgenda } = useAgenda(agendaUrl);
   const gepland = agenda ? getGeplandeWedstrijden(agenda, clubNaam, teamNaam) : [];
+  // Club + team samen, voor wedstrijdschermen en deelteksten
+  const wedstrijdTeamNaam = volledigeTeamNaam(clubNaam, teamNaam);
   const [formatieModal, setFormatieModal] = useState(false);
   // De geplande wedstrijd waarvoor nu een formatie wordt gekozen
   const [uitAgenda, setUitAgenda] = useState<GeplandeWedstrijd | null>(null);
@@ -177,7 +182,7 @@ function App() {
     if (selectedTeamId) {
       // Een open wedstrijd hoort bij het vorige team
       setHuidigeWedstrijdId(null);
-      setHuidigScherm(scherm => (scherm === 'wedstrijd' ? 'wedstrijden' : scherm));
+      setHuidigScherm(scherm => (scherm === 'wedstrijd' || scherm === 'live' ? 'wedstrijden' : scherm));
       toonWedstrijden(selectedTeamId, []);
       setVasteKeeperId(null);
       setLeeftijd(null);
@@ -185,6 +190,13 @@ function App() {
       loadTeamData(selectedTeamId);
     }
   }, [selectedTeamId]);
+
+  // ✨ EFFECT 3b: Wedstrijden live volgen, zodat meerdere toestellen hetzelfde zien.
+  // Wat dit toestel nog niet heeft opgeslagen, gaat voor (zie toonWedstrijden).
+  useEffect(() => {
+    if (!selectedTeamId) return;
+    return onWedstrijdenChange(selectedTeamId, wedstrijden => toonWedstrijden(selectedTeamId, wedstrijden));
+  }, [selectedTeamId, toonWedstrijden]);
 
   // ✨ EFFECT 4: Auto-save spelers naar Firestore (teamId nodig)
   useEffect(() => {
@@ -400,6 +412,21 @@ function App() {
       kwarten: w.kwarten.map((k, i) => (i === kwartIndex ? wijzig(k) : k))
     }));
   };
+
+  const updateKwartFormatie = (kwartIndex: number, formatie: FormatieId) => wijzigWedstrijd(w => ({
+    ...w,
+    kwarten: w.kwarten.map((k, i) => (i === kwartIndex ? wijzigKwartFormatie(w, k, formatie) : k))
+  }));
+
+  const voegDoelpuntToe = (kwartIndex: number, doelpunt: Omit<Doelpunt, 'id'>) => wijzigKwart(kwartIndex, k => ({
+    ...k,
+    doelpunten: [...(k.doelpunten || []), { ...doelpunt, id: Date.now() + Math.random() }]
+  }));
+
+  const verwijderDoelpunt = (kwartIndex: number, doelpuntId: number) => wijzigKwart(kwartIndex, k => ({
+    ...k,
+    doelpunten: (k.doelpunten || []).filter(d => d.id !== doelpuntId)
+  }));
 
   // Maak nieuw team aan
   const handleCreateTeam = async (clubNaam: string, teamNaam: string) => {
@@ -661,7 +688,7 @@ function App() {
       {huidigScherm === 'wedstrijden' && !teamDataLaden && (
         <WedstrijdOverzicht
           wedstrijden={wedstrijden}
-          teamNaam={teamNaam}
+          teamNaam={wedstrijdTeamNaam}
           onNieuweWedstrijd={() => {
             setUitAgenda(null);
             setFormatieModal(true);
@@ -679,7 +706,9 @@ function App() {
           }
           onBekijk={(w) => {
             setHuidigeWedstrijdId(w.id);
-            setHuidigScherm('wedstrijd');
+            // Een wedstrijd die bezig is, opent langs de lijn direct live
+            const fase = getWedstrijdFase(w);
+            setHuidigScherm(fase === 'live' || fase === 'rust' ? 'live' : 'wedstrijd');
           }}
           onKopieer={kopieerWedstrijd}
           onVerwijder={verwijderWedstrijd}
@@ -695,7 +724,7 @@ function App() {
           wedstrijden={wedstrijden}
           spelers={spelers}
           clubNaam={clubNaam}
-          teamNaam={teamNaam}
+          teamNaam={wedstrijdTeamNaam}
           onUpdateDatum={(datum) => wijzigWedstrijd(w => ({ ...w, datum }))}
           onUpdateTegenstander={(tegenstander) => wijzigWedstrijd(w => ({ ...w, tegenstander }))}
           onUpdateThuisUit={(thuisUit) => wijzigWedstrijd(w => ({ ...w, thuisUit }))}
@@ -721,10 +750,7 @@ function App() {
             ...w,
             kwarten: w.kwarten.map(k => ({ ...k, minuten }))
           }))}
-          onUpdateKwartFormatie={(kwartIndex, formatie) => wijzigWedstrijd(w => ({
-            ...w,
-            kwarten: w.kwarten.map((k, i) => (i === kwartIndex ? wijzigKwartFormatie(w, k, formatie) : k))
-          }))}
+          onUpdateKwartFormatie={updateKwartFormatie}
           onUpdateWissel={(kwartIndex, wisselIndex, veld, waarde) => wijzigKwart(kwartIndex, k => ({
             ...k,
             wissels: k.wissels.map((w, i) => (i === wisselIndex ? { ...w, [veld]: waarde } : w))
@@ -737,14 +763,26 @@ function App() {
           onUpdateKwartObservaties={(kwartIndex, observaties) =>
             wijzigKwart(kwartIndex, k => ({ ...k, observaties }))
           }
-          onVoegDoelpuntToe={(kwartIndex, doelpunt) => wijzigKwart(kwartIndex, k => ({
-            ...k,
-            doelpunten: [...(k.doelpunten || []), { ...doelpunt, id: Date.now() + Math.random() }]
-          }))}
-          onVerwijderDoelpunt={(kwartIndex, doelpuntId) => wijzigKwart(kwartIndex, k => ({
-            ...k,
-            doelpunten: (k.doelpunten || []).filter(d => d.id !== doelpuntId)
-          }))}
+          onVoegDoelpuntToe={voegDoelpuntToe}
+          onVerwijderDoelpunt={verwijderDoelpunt}
+          onNaarLive={() => setHuidigScherm('live')}
+          onSluiten={() => setHuidigScherm('wedstrijden')}
+        />
+      )}
+
+      {/* LIVE: langs de lijn tijdens de wedstrijd */}
+      {huidigScherm === 'live' && huidigeWedstrijd && (
+        <WedstrijdLive
+          wedstrijd={huidigeWedstrijd}
+          spelers={spelers}
+          wedstrijden={wedstrijden}
+          vasteKeeperId={vasteKeeper?.id}
+          teamNaam={wedstrijdTeamNaam}
+          onPasWedstrijdAan={wijzigWedstrijd}
+          onUpdateKwartFormatie={updateKwartFormatie}
+          onVoegDoelpuntToe={voegDoelpuntToe}
+          onVerwijderDoelpunt={verwijderDoelpunt}
+          onNaarOpstelling={() => setHuidigScherm('wedstrijd')}
           onSluiten={() => setHuidigScherm('wedstrijden')}
         />
       )}
