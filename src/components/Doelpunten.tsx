@@ -20,7 +20,7 @@ interface Props {
 }
 
 const scoorKnop = 'flex-1 px-2 py-2.5 rounded-lg font-semibold text-white text-sm flex items-center justify-center gap-1';
-const grootScoorKnop = 'flex-1 px-2 py-5 rounded-xl font-bold text-white text-lg flex items-center justify-center gap-1';
+const grootScoorKnop = 'flex-1 px-2 py-3 rounded-xl font-bold text-white text-base flex items-center justify-center gap-1 whitespace-nowrap';
 
 /** Stand en doelpunten van een kwart. Een doelpunt noteren kan direct; de lijst klap je alleen open om te corrigeren. */
 export default function Doelpunten({ kwartIndex, wedstrijd, spelers, onVoegDoelpuntToe, onVerwijderDoelpunt, teamNaam = 'Wij', groot = false }: Props) {
@@ -66,18 +66,21 @@ export default function Doelpunten({ kwartIndex, wedstrijd, spelers, onVoegDoelp
   return (
     <div className="border border-gray-200 bg-gray-50 rounded-xl p-2 text-sm">
       <div className="flex items-center gap-2">
-        <span className="font-bold text-base whitespace-nowrap" aria-label="Stand">
+        {/* Live staat de stand al groot in de kop */}
+        {!groot && (
+          <span className="font-bold text-base whitespace-nowrap" aria-label="Stand">
           ⚽ {getUitslag(wedstrijd)?.tekst ?? '0 – 0'}
         </span>
+        )}
         <button onClick={() => setKiesSpeler(true)} aria-label="Doelpunt voor ons" className={`${groot ? grootScoorKnop : scoorKnop} bg-green-600 hover:bg-green-700`}>
-          <Plus className="w-4 h-4" />{groot ? 'Doelpunt wij' : 'Wij'}
+          <Plus className="w-4 h-4" />Wij
         </button>
         <button
           onClick={() => voegToe({ type: 'tegenstander' })}
           aria-label="Doelpunt voor de tegenstander"
           className={`${groot ? grootScoorKnop : scoorKnop} bg-red-600 hover:bg-red-700`}
         >
-          <Plus className="w-4 h-4" />{groot ? 'Doelpunt zij' : 'Zij'}
+          <Plus className="w-4 h-4" />Zij
         </button>
         <button
           onClick={() => setLijstOpen(!lijstOpen)}
