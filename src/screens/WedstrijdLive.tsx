@@ -127,6 +127,19 @@ export default function WedstrijdLive({
             </div>
           )}
 
+          {/* Doelpunten direct onder de stand: de snelste actie langs de lijn */}
+          {kwart.klok && (
+            <Doelpunten
+              kwartIndex={kwartIndex}
+              wedstrijd={wedstrijd}
+              spelers={spelers}
+              teamNaam={teamNaam}
+              groot
+              onVoegDoelpuntToe={onVoegDoelpuntToe}
+              onVerwijderDoelpunt={onVerwijderDoelpunt}
+            />
+          )}
+
           <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
             <KwartVeld
               key={kwartIndex}
@@ -141,19 +154,7 @@ export default function WedstrijdLive({
               onKiesUitLijst={onNaarOpstelling}
               // Het volgende kwart volgt vanzelf uit de klok
               onNaarVolgendKwart={() => undefined}
-            >
-              {kwart.klok && (
-                <Doelpunten
-                  kwartIndex={kwartIndex}
-                  wedstrijd={wedstrijd}
-                  spelers={spelers}
-                  teamNaam={teamNaam}
-                  groot
-                  onVoegDoelpuntToe={onVoegDoelpuntToe}
-                  onVerwijderDoelpunt={onVerwijderDoelpunt}
-                />
-              )}
-            </KwartVeld>
+            />
           </div>
         </>
       )}
