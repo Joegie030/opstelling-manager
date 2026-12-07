@@ -9,6 +9,7 @@ import { Team } from '../firebase/firebaseService';
 export interface TeamInfo {
   teamId: string;
   teamNaam: string;
+  clubNaam?: string;
 }
 
 /**
@@ -37,7 +38,8 @@ export async function laadTeamInfo(
       .filter((t): t is Team => t !== null)
       .map(t => ({
         teamId: t.teamId,
-        teamNaam: t.teamNaam
+        teamNaam: t.teamNaam,
+        clubNaam: t.clubNaam
       }));
 
     console.log('✅ laadTeamInfo success:', teamInfos.length, 'teams loaded');

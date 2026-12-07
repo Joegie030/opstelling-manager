@@ -5,6 +5,7 @@ import CoachBeheer from './CoachBeheer';
 import { formatMin, LEEFTIJDEN } from '../utils/speeltijd';
 import { getTeam } from '../firebase/firebaseService';
 import { laadTeamInfo, TeamInfo } from '../utils/teamData';
+import { volledigeTeamNaam } from '../utils/formatters';
 
 interface TeamBeheerProps {
   // Team Data
@@ -273,7 +274,7 @@ export default function TeamBeheer({
                 <option value="">-- Kies een team --</option>
                   {teams.map(team => (
                     <option key={team.teamId} value={team.teamId}>
-                      {team.teamNaam}{teamIds.length > 1 && team.teamId === standaardTeamId ? ' ★' : ''}
+                      {volledigeTeamNaam(team.clubNaam ?? '', team.teamNaam)}{teamIds.length > 1 && team.teamId === standaardTeamId ? ' ★' : ''}
                     </option>
                   ))}
               </select>

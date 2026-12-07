@@ -213,6 +213,12 @@ function App() {
   // ✨ EFFECT 6: Auto-save team info naar Firestore (teamId nodig)
   useEffect(() => {
     if (selectedTeamId) {
+      // Teamlijst (menu) direct bijwerken, anders blijft de oude naam staan tot opnieuw inloggen
+      setTeams(prev => prev.map(t =>
+        t.teamId === selectedTeamId && (t.teamNaam !== teamNaam || t.clubNaam !== clubNaam)
+          ? { ...t, teamNaam, clubNaam }
+          : t
+      ));
       const saveTimeout = setTimeout(() => {
         saveTeamInfo(selectedTeamId, clubNaam, teamNaam).catch(console.error);
       }, 1000);
@@ -446,7 +452,7 @@ function App() {
       
       // Reload teams (will be done automatically by EFFECT 2)
       // But manually add to avoid delay
-      setTeams([...teams, { teamId: newTeamId, teamNaam }]);
+      setTeams([...teams, { teamId: newTeamId, teamNaam, clubNaam }]);
       
       // Selecteer nieuwe team
       setSelectedTeamId(newTeamId);

@@ -9,6 +9,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 export interface TeamInfo {
   teamId: string;
   teamNaam: string;
+  clubNaam?: string;
 }
 
 export interface TeamSelectorDropdownProps {
