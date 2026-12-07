@@ -17,6 +17,7 @@ import {
   getTeam,
   getSpelers, 
   getWedstrijden,
+  onWedstrijdenChange,
   saveSpelers, 
   saveTeamInfo,
   saveStandaardTeam,
@@ -179,7 +180,7 @@ function App() {
     if (selectedTeamId) {
       // Een open wedstrijd hoort bij het vorige team
       setHuidigeWedstrijdId(null);
-      setHuidigScherm(scherm => (scherm === 'wedstrijd' ? 'wedstrijden' : scherm));
+      setHuidigScherm(scherm => (scherm === 'wedstrijd' || scherm === 'live' ? 'wedstrijden' : scherm));
       toonWedstrijden(selectedTeamId, []);
       setVasteKeeperId(null);
       setLeeftijd(null);
@@ -187,6 +188,13 @@ function App() {
       loadTeamData(selectedTeamId);
     }
   }, [selectedTeamId]);
+
+  // ✨ EFFECT 3b: Wedstrijden live volgen, zodat meerdere toestellen hetzelfde zien.
+  // Wat dit toestel nog niet heeft opgeslagen, gaat voor (zie toonWedstrijden).
+  useEffect(() => {
+    if (!selectedTeamId) return;
+    return onWedstrijdenChange(selectedTeamId, wedstrijden => toonWedstrijden(selectedTeamId, wedstrijden));
+  }, [selectedTeamId, toonWedstrijden]);
 
   // ✨ EFFECT 4: Auto-save spelers naar Firestore (teamId nodig)
   useEffect(() => {
