@@ -524,6 +524,11 @@ function App() {
         await deleteSpeler(selectedTeamId, spelerId);  // ← deleteSpeler (de import!)
         console.log('✅ Speler verwijderd uit Firebase:', spelerId);
       }
+
+      // 4. Was dit de vaste keeper? Dan keeper-status weghalen
+      if (id === vasteKeeperId) {
+        await handleKiesVasteKeeper(null);
+      }
     } catch (error) {
       console.error('❌ Error deleting speler:', error);
       // Reload op error

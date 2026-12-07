@@ -1,5 +1,5 @@
 import { ReactNode, useState, useEffect, useRef } from 'react';
-import { Plus, Star, Trash2, Users2 } from 'lucide-react';
+import { MoreVertical, Plus, Star, Trash2, Users2 } from 'lucide-react';
 import { Speler, CoachInvite, LeeftijdId } from '../types';
 import CoachBeheer from './CoachBeheer';
 import { formatMin, LEEFTIJDEN } from '../utils/speeltijd';
@@ -88,6 +88,15 @@ export default function TeamBeheer({
   const [isCreating, setIsCreating] = useState(false);
   const [standaardOpslaan, setStandaardOpslaan] = useState(false);
   const [keeperOpslaan, setKeeperOpslaan] = useState(false);
+  const [menuVoor, setMenuVoor] = useState<number | null>(null);
+  const [teVerwijderen, setTeVerwijderen] = useState<Speler | null>(null);
+
+  const bevestigVerwijderen = () => {
+    if (teVerwijderen) {
+      onVerwijderSpeler(teVerwijderen.id);
+      setTeVerwijderen(null);
+    }
+  };
   const [leeftijdOpslaan, setLeeftijdOpslaan] = useState(false);
 
   // Filter spelers
@@ -535,7 +544,7 @@ export default function TeamBeheer({
               ) : (
                 <>
                 <p className="text-sm text-gray-600">
-                  🧤 Heb je een vaste keeper? Klik dan bij die speler op "Maak keeper". Die staat in nieuwe wedstrijden automatisch in het doel. Niet verplicht.
+                  🧤 Heb je een vaste keeper? Klik dan bij die speler op ⋮ → "Maak keeper". Die staat in nieuwe wedstrijden automatisch in het doel. Niet verplicht.
                 </p>
                 {vasteSpelers.map(speler => (
                   <div
@@ -549,25 +558,41 @@ export default function TeamBeheer({
                         <p className="text-xs text-gray-500">{speler.id === vasteKeeperId ? 'Vaste keeper' : 'Vaste speler'}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    {/* Meer-menu: keeper en verwijder */}
+                    <div className="relative">
                       <button
-                        onClick={() => handleKiesKeeper(speler.id === vasteKeeperId ? null : speler.id)}
-                        disabled={keeperOpslaan}
-                        className={`px-3 py-2 rounded-lg border-2 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                          speler.id === vasteKeeperId
-                            ? 'bg-yellow-200 border-yellow-500 text-gray-800 hover:bg-yellow-100'
-                            : 'bg-white border-gray-300 text-gray-600 hover:bg-yellow-50'
-                        }`}
+                        onClick={() => setMenuVoor(menuVoor === speler.id ? null : speler.id)}
+                        aria-label="Meer acties"
+                        aria-haspopup="menu"
+                        aria-expanded={menuVoor === speler.id}
+                        className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
                       >
-                        {speler.id === vasteKeeperId ? 'Niet meer vast' : 'Maak keeper'}
+                        <MoreVertical className="w-5 h-5" />
                       </button>
-                      <button
-                        onClick={() => onVerwijderSpeler(speler.id)}
-                        className="p-2 hover:bg-red-100 rounded-lg transition-colors"
-                        title="Verwijder speler"
-                      >
-                        <Trash2 className="w-5 h-5 text-red-600" />
-                      </button>
+                      {menuVoor === speler.id && (
+                        <>
+                          <div className="fixed inset-0 z-10" onClick={() => setMenuVoor(null)} aria-hidden="true" />
+                          <div role="menu" className="absolute right-0 mt-1 w-52 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1">
+                            <button
+                              role="menuitem"
+                              disabled={keeperOpslaan}
+                              onClick={() => { setMenuVoor(null); handleKiesKeeper(speler.id === vasteKeeperId ? null : speler.id); }}
+                              className="w-full px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2 disabled:opacity-50"
+                            >
+                              <span className="w-4 text-center">🧤</span>
+                              {speler.id === vasteKeeperId ? 'Niet meer vaste keeper' : 'Maak keeper'}
+                            </button>
+                            <button
+                              role="menuitem"
+                              onClick={() => { setMenuVoor(null); setTeVerwijderen(speler); }}
+                              className="w-full px-3 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                              Verwijder
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -594,13 +619,33 @@ export default function TeamBeheer({
                         <p className="text-xs text-gray-600">Gast uit: {speler.team || 'Onbekend'}</p>
                       </div>
                     </div>
-                    <button
-                      onClick={() => onVerwijderSpeler(speler.id)}
-                      className="p-2 hover:bg-red-100 rounded-lg transition-colors"
-                      title="Verwijder gastspeler"
-                    >
-                      <Trash2 className="w-5 h-5 text-red-600" />
-                    </button>
+                    {/* Meer-menu: verwijder */}
+                    <div className="relative">
+                      <button
+                        onClick={() => setMenuVoor(menuVoor === speler.id ? null : speler.id)}
+                        aria-label="Meer acties"
+                        aria-haspopup="menu"
+                        aria-expanded={menuVoor === speler.id}
+                        className="p-2 rounded-lg text-gray-500 hover:bg-orange-100 hover:text-gray-700"
+                      >
+                        <MoreVertical className="w-5 h-5" />
+                      </button>
+                      {menuVoor === speler.id && (
+                        <>
+                          <div className="fixed inset-0 z-10" onClick={() => setMenuVoor(null)} aria-hidden="true" />
+                          <div role="menu" className="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1">
+                            <button
+                              role="menuitem"
+                              onClick={() => { setMenuVoor(null); setTeVerwijderen(speler); }}
+                              className="w-full px-3 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                              Verwijder
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
@@ -622,6 +667,54 @@ export default function TeamBeheer({
           onRemoveCoach={onRemoveCoach || (async () => {})}
         />
       </div>
+
+      {/* Bevestiging speler verwijderen */}
+      {teVerwijderen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-sm w-full">
+            <div className="bg-red-50 border-b-2 border-red-300 p-4 flex items-start gap-3">
+              <span className="text-3xl">⚠️</span>
+              <div>
+                <h3 className="text-lg font-bold text-red-800">Speler verwijderen?</h3>
+                <p className="text-sm text-red-700 mt-1">Dit kan niet ongedaan gemaakt worden!</p>
+              </div>
+            </div>
+
+            <div className="p-4">
+              <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                <div className="text-sm text-gray-600 mb-2">
+                  <span className="font-semibold">Naam:</span> {teVerwijderen.naam}
+                </div>
+                <div className="text-sm text-gray-600">
+                  <span className="font-semibold">Type:</span>{' '}
+                  {teVerwijderen.type === 'gast'
+                    ? `Gastspeler (${teVerwijderen.team || 'Onbekend'})`
+                    : teVerwijderen.id === vasteKeeperId ? 'Vaste keeper' : 'Vaste speler'}
+                </div>
+              </div>
+              <p className="text-sm text-gray-700 mb-4">
+                Weet je zeker dat je deze speler wilt verwijderen?
+              </p>
+            </div>
+
+            <div className="p-4 bg-gray-50 border-t-2 border-gray-200 flex gap-2">
+              <button
+                onClick={() => setTeVerwijderen(null)}
+                className="flex-1 px-4 py-2 bg-gray-400 text-white rounded-lg hover:bg-gray-500 font-medium transition-colors"
+              >
+                Annuleren
+              </button>
+              <button
+                onClick={bevestigVerwijderen}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium transition-colors flex items-center justify-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" />
+                Verwijder
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
