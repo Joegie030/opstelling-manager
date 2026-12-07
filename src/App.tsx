@@ -36,7 +36,7 @@ import {
   removeCoachFromTeam,
   getPendingInvitesByTeam
 } from './firebase/firebaseService';
-import { formatDag, getFormatieNaam } from './utils/formatters';
+import { formatDag, getFormatieNaam, volledigeTeamNaam } from './utils/formatters';
 import { bepaalStandaardTeam, laadTeamInfo, TeamInfo } from './utils/teamData';
 import { normaliseerFormatie, verdeelFormaties, wijzigKwartFormatie } from './utils/formaties';
 import { formatMin, getStandaardMinuten, LEEFTIJDEN } from './utils/speeltijd';
@@ -91,6 +91,8 @@ function App() {
   const [agendaUrl, setAgendaUrl] = useState<string | null>(null);
   const { agenda, status: agendaStatus, vernieuw: vernieuwAgenda } = useAgenda(agendaUrl);
   const gepland = agenda ? getGeplandeWedstrijden(agenda, clubNaam, teamNaam) : [];
+  // Club + team samen, voor wedstrijdschermen en deelteksten
+  const wedstrijdTeamNaam = volledigeTeamNaam(clubNaam, teamNaam);
   const [formatieModal, setFormatieModal] = useState(false);
   // De geplande wedstrijd waarvoor nu een formatie wordt gekozen
   const [uitAgenda, setUitAgenda] = useState<GeplandeWedstrijd | null>(null);
@@ -686,7 +688,7 @@ function App() {
       {huidigScherm === 'wedstrijden' && !teamDataLaden && (
         <WedstrijdOverzicht
           wedstrijden={wedstrijden}
-          teamNaam={teamNaam}
+          teamNaam={wedstrijdTeamNaam}
           onNieuweWedstrijd={() => {
             setUitAgenda(null);
             setFormatieModal(true);
@@ -722,7 +724,7 @@ function App() {
           wedstrijden={wedstrijden}
           spelers={spelers}
           clubNaam={clubNaam}
-          teamNaam={teamNaam}
+          teamNaam={wedstrijdTeamNaam}
           onUpdateDatum={(datum) => wijzigWedstrijd(w => ({ ...w, datum }))}
           onUpdateTegenstander={(tegenstander) => wijzigWedstrijd(w => ({ ...w, tegenstander }))}
           onUpdateThuisUit={(thuisUit) => wijzigWedstrijd(w => ({ ...w, thuisUit }))}
@@ -775,7 +777,7 @@ function App() {
           spelers={spelers}
           wedstrijden={wedstrijden}
           vasteKeeperId={vasteKeeper?.id}
-          teamNaam={teamNaam}
+          teamNaam={wedstrijdTeamNaam}
           onPasWedstrijdAan={wijzigWedstrijd}
           onUpdateKwartFormatie={updateKwartFormatie}
           onVoegDoelpuntToe={voegDoelpuntToe}

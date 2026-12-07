@@ -187,3 +187,17 @@ export function getMedalEmoji(position: number): string {
 export function formatDoelpuntmaker(naam?: string): string {
   return naam ? `⚽ ${naam}` : '⚽ Eigen doelpunt';
 }
+
+/**
+ * Club + teamnaam voor wedstrijdweergave, bv. "VV Zwaluwen JO11-2".
+ * Zet de club er niet dubbel voor als de teamnaam er al mee begint,
+ * en laat de standaard-placeholder "Mijn Club" weg.
+ */
+export function volledigeTeamNaam(clubNaam: string, teamNaam: string): string {
+  const club = (clubNaam || '').trim();
+  const team = (teamNaam || '').trim();
+  if (!club || club === 'Mijn Club') return team;
+  if (!team) return club;
+  if (team.toLowerCase().startsWith(club.toLowerCase())) return team;
+  return `${club} ${team}`;
+}
