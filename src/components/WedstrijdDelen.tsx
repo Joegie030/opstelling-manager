@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, MessageCircle, Share2, X } from 'lucide-react';
 import { Speler, Wedstrijd } from '../types';
+import { deelViaWhatsApp } from '../utils/whatsapp';
 import { DEEL_ONDERDELEN, DeelOnderdeel, maakDeelTekst } from '../utils/deelTekst';
 
 interface Props {
@@ -24,14 +25,7 @@ export default function WedstrijdDelen({ wedstrijd, teamNaam, spelers, onSluit }
     setOnderdelen(huidig => (huidig.includes(id) ? huidig.filter(o => o !== id) : [...huidig, id]));
 
   const naarWhatsApp = () => {
-    const bericht = encodeURIComponent(tekst);
-    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1) {
-      // Op de telefoon direct de app openen. De omweg via wa.me toont eerst een
-      // tussenpagina en verminkt daarbij de emoji's tot vraagtekens.
-      window.location.href = `whatsapp://send?text=${bericht}`;
-    } else {
-      window.open(`https://web.whatsapp.com/send?text=${bericht}`, '_blank', 'noopener');
-    }
+    deelViaWhatsApp(tekst);
     onSluit();
   };
 

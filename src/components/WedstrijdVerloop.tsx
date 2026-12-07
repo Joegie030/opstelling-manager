@@ -3,7 +3,7 @@ import { getVerloop } from '../utils/verloop';
 
 type Regel =
   | { soort: 'markering'; tekst: string }
-  | { soort: 'doelpunt'; links: boolean; naam: string; minuut?: number; stand: string }
+  | { soort: 'doelpunt'; links: boolean; naam: string; assist?: string; minuut?: number; stand: string }
   | { soort: 'wissel'; links: boolean; erin: string; eruit: string; minuut?: number };
 
 const MARKERINGEN = { start: 'Start wedstrijd', einde: 'Einde wedstrijd' };
@@ -39,6 +39,7 @@ export default function WedstrijdVerloop({
           links: m.thuis,
           // Bij een tegendoelpunt zegt de kant genoeg: alleen de bal
           naam: m.doelpunt.type === 'tegenstander' ? '' : spelers.find(s => s.id === m.doelpunt.spelerId)?.naam ?? teamNaam,
+          assist: m.doelpunt.assistId ? spelers.find(s => s.id === m.doelpunt.assistId)?.naam : undefined,
           minuut: m.minuut,
           stand: m.stand
         }
@@ -84,11 +85,12 @@ export default function WedstrijdVerloop({
   );
 }
 
-function GoalTekst({ naam, minuut, uitlijning }: { naam: string; minuut?: number; uitlijning: string }) {
+function GoalTekst({ naam, assist, minuut, uitlijning }: { naam: string; assist?: string; minuut?: number; uitlijning: string }) {
   return (
     <span className={`min-w-0 break-words ${uitlijning}`}>
       ⚽{naam && <span className="font-semibold"> {naam}</span>}
       {minuut ? <span className="text-gray-500"> {minuut}'</span> : null}
+      {assist && <span className="block text-xs text-gray-500">assist {assist}</span>}
     </span>
   );
 }

@@ -21,6 +21,7 @@ export interface Doelpunt {
   id: number;
   type: 'eigen' | 'tegenstander';  // Wie scoorde
   spelerId?: number;                // Speler die scoorde (optioneel)
+  assistId?: number;                // Speler die de assist gaf (optioneel)
   minuut?: number;                  // Minuut in het kwart (vanaf 1); alleen als de klok is gebruikt
 }
 
@@ -57,6 +58,7 @@ export interface Wedstrijd {
   notities?: string;
   themas?: string[];
   isAfgelast?: boolean;
+  afgerond?: boolean;      // Met "Wedstrijd afronden" afgesloten, ook zonder klok
   createdAt?: string;      // Firebase timestamp
   updatedAt?: string;      // Firebase timestamp
 }
