@@ -581,7 +581,10 @@ export default function WedstrijdOpstelling({
                 onUpdateKwartFormatie={onUpdateKwartFormatie}
                 onKiesUitLijst={(positie) => openSelectieModal(kwartIndex, positie)}
                 onNaarVolgendKwart={() => setActiefKwart(kwartIndex + 1)}
+                modus="voorbereiden"
               >
+                {/* Vóór de wedstrijd valt er niets te scoren; achteraf invoeren kan wel */}
+                {(fase !== 'voorbereiding' || isGespeeld(wedstrijd)) && (
                 <Doelpunten
                   teamNaam={teamNaam}
                   kwartIndex={kwartIndex}
@@ -590,6 +593,7 @@ export default function WedstrijdOpstelling({
                   onVoegDoelpuntToe={handleVoegDoelpuntToe}
                   onVerwijderDoelpunt={handleVerwijderDoelpunt}
                 />
+                )}
               </KwartVeld>
 
               <div className="px-2 pb-2 sm:px-4 sm:pb-4 space-y-3 sm:space-y-4 bg-white">
