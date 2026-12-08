@@ -6,6 +6,7 @@ import WedstrijdResultaat from './WedstrijdResultaat';
 import WedstrijdVerloop from './WedstrijdVerloop';
 import WedstrijdTerugblik from './WedstrijdTerugblik';
 import WedstrijdDelen from './WedstrijdDelen';
+import WedstrijdStatusLabel from './WedstrijdStatusLabel';
 import { getKeepers, speelKwart } from '../utils/wissels';
 import { getWedstrijdminuut } from '../utils/klok';
 
@@ -168,6 +169,7 @@ export function WedstrijdSamenvatting() {
     <div className="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
       <div className="border-b border-gray-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="min-w-0 break-words text-lg sm:text-xl font-bold text-gray-900">Wedstrijdsamenvatting</h2>
+        <WedstrijdStatusLabel wedstrijd={wedstrijd} />
         <button
           onClick={() => setDelenOpen(true)}
           className="shrink-0 ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5a] text-white text-sm font-semibold"
@@ -179,6 +181,12 @@ export function WedstrijdSamenvatting() {
         <WedstrijdDelen wedstrijd={wedstrijd} teamNaam={teamNaam} spelers={spelers} onSluit={() => setDelenOpen(false)} />
       )}
 
+      {/* Afgelast: geen uitslag, verloop of terugblik, alleen de melding */}
+      {wedstrijd.isAfgelast ? (
+        <div className="p-4 bg-gray-50">
+          <WedstrijdResultaat wedstrijd={wedstrijd} teamNaam={teamNaam} />
+        </div>
+      ) : (
       <div className="bg-white">
         {/* ========== RESULTAAT ========== */}
         <div className="border-b-2 border-gray-200">
@@ -425,6 +433,7 @@ export function WedstrijdSamenvatting() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

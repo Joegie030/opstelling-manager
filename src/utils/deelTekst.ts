@@ -78,6 +78,8 @@ export function maakDeelTekst(
           : 'Gelijkspel';
   regels.push(uitslag ? `🏆 *${uitslag.tekst.replace(' – ', '-')}* · ${resultaat}` : `⏳ ${resultaat}`);
   regels.push(`📅 ${datum}${wedstrijd.tijd ? ` · ${wedstrijd.tijd}` : ''}`);
+  // Afgelast: alleen dat melden, verder valt er niets te delen
+  if (wedstrijd.isAfgelast) return [regels[0], '🚫 *Afgelast*', regels[regels.length - 1]].join('\n');
 
   if (aan('verloop')) {
     const tegenstanderNaam = wedstrijd.tegenstander || 'Tegenstander';
