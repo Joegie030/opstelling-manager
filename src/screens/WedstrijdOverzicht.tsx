@@ -1,4 +1,4 @@
-import { Copy, MoreVertical, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Ban, Copy, MoreVertical, Plus, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Wedstrijd } from '../types';
 import { formatDag, getTypeNaam } from '../utils/formatters';
@@ -17,6 +17,7 @@ interface WedstrijdOverzichtProps {
   onBekijk: (wedstrijd: Wedstrijd) => void;
   onKopieer: (wedstrijd: Wedstrijd) => void;
   onVerwijder: (id: number) => void;
+  onZetAfgelast: (id: number, afgelast: boolean) => void;
   gepland: GeplandeWedstrijd[];
   agendaStatus: AgendaStatus;
   agendaNietsHerkend: boolean;
@@ -34,6 +35,7 @@ export default function WedstrijdOverzicht({
   onBekijk,
   onKopieer,
   onVerwijder,
+  onZetAfgelast,
   gepland,
   agendaStatus,
   agendaNietsHerkend,
@@ -70,7 +72,7 @@ export default function WedstrijdOverzicht({
     .sort((a, b) => opMoment(a).localeCompare(opMoment(b)));
 
   // Voorbij, maar zonder tegenstander en zonder uitslag: nooit goed ingevuld
-  const isConcept = (w: Wedstrijd) => !w.tegenstander?.trim() && !getUitslag(w);
+  const isConcept = (w: Wedstrijd) => !w.isAfgelast && !w.tegenstander?.trim() && !getUitslag(w);
 
   const gespeeld = gefilterdWedstrijden
     .filter(w => isGespeeld(w))
@@ -105,8 +107,10 @@ export default function WedstrijdOverzicht({
     const menuOpen = menuVoor === wedstrijd.id;
     const resultaat = !uitslag ? null : uitslag.eigen > uitslag.tegen ? 'W' : uitslag.eigen < uitslag.tegen ? 'V' : 'G';
     const uitslagKleur = resultaat === 'W' ? 'bg-green-600' : resultaat === 'V' ? 'bg-red-600' : 'bg-gray-600';
+    const afgelast = !!wedstrijd.isAfgelast;
     const streepKleur =
-      isLive ? 'border-l-green-500'
+      afgelast ? 'border-l-gray-300'
+      : isLive ? 'border-l-green-500'
       : isConcept ? 'border-l-amber-400'
       : resultaat === 'W' ? 'border-l-green-500'
       : resultaat === 'V' ? 'border-l-red-500'
@@ -144,13 +148,16 @@ export default function WedstrijdOverzicht({
             {isConcept && (
               <span className="font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Concept</span>
             )}
+            {afgelast && (
+              <span className="font-semibold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 whitespace-nowrap">Afgelast</span>
+            )}
             {!isConcept && getWedstrijdStatus(wedstrijd) === 'niet-afgerond' && (
               <span className="font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">Niet afgerond</span>
             )}
           </div>
 
           {/* Rij 2: wie tegen wie (thuisploeg voorop) met uitslag */}
-          <div className="flex items-center gap-2 text-sm sm:text-base min-w-0">
+          <div className={`flex items-center gap-2 text-sm sm:text-base min-w-0 ${afgelast ? 'opacity-50 line-through' : ''}`}>
             {isThuis ? eigenTeam : tegenstander}
             {uitslag ? (
               <span className={`px-2 py-0.5 rounded text-white text-sm font-bold whitespace-nowrap flex-shrink-0 ${uitslagKleur}`}>
@@ -185,6 +192,14 @@ export default function WedstrijdOverzicht({
                 >
                   <Copy className="w-4 h-4" />
                   Kopieer
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() => { setMenuVoor(null); onZetAfgelast(wedstrijd.id, !afgelast); }}
+                  className="w-full px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                >
+                  {afgelast ? <RotateCcw className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                  {afgelast ? 'Gaat toch door' : 'Afgelast'}
                 </button>
                 <button
                   role="menuitem"

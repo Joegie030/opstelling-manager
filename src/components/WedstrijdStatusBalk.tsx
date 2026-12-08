@@ -1,4 +1,4 @@
-import { Calendar, CheckCircle2, Flag, Pencil, Play } from 'lucide-react';
+import { Ban, Calendar, CheckCircle2, Flag, Pencil, Play, RotateCcw } from 'lucide-react';
 import { Wedstrijd } from '../types';
 import { getActiefKwart, getWedstrijdStatus } from '../utils/fase';
 import { getUitslag } from '../utils/uitslag';
@@ -8,13 +8,42 @@ interface Props {
   onStart: () => void;
   onNaarLive: () => void;
   onRondAf: () => void;
+  onAfgelast: (afgelast: boolean) => void;
 }
 
 /** Bovenaan de wedstrijd: in één oogopslag of hij gepland, bezig of gespeeld is, en wat je nu kunt doen. */
-export default function WedstrijdStatusBalk({ wedstrijd, onStart, onNaarLive, onRondAf }: Props) {
+export default function WedstrijdStatusBalk({ wedstrijd, onStart, onNaarLive, onRondAf, onAfgelast }: Props) {
   const status = getWedstrijdStatus(wedstrijd);
   const uitslag = getUitslag(wedstrijd);
   const kwartNummer = wedstrijd.kwarten[getActiefKwart(wedstrijd)]?.nummer ?? 1;
+
+  const afgelastKnop = (
+    <button
+      onClick={() => {
+        if (window.confirm('Wedstrijd afgelast? Hij telt dan niet mee in de statistieken. Je kunt dit later terugdraaien.')) onAfgelast(true);
+      }}
+      className="w-full px-4 py-2 text-sm text-gray-600 font-semibold rounded-xl hover:bg-white/70 flex items-center justify-center gap-2"
+    >
+      <Ban className="w-4 h-4" />Wedstrijd afgelast
+    </button>
+  );
+
+  if (status === 'afgelast') {
+    return (
+      <div role="status" className="rounded-xl border border-gray-300 bg-gray-100 p-3 space-y-2">
+        <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
+          <Ban className="w-4 h-4 text-red-600" aria-hidden />Afgelast
+        </p>
+        <p className="text-sm text-gray-600">Deze wedstrijd gaat niet door en telt niet mee in de statistieken.</p>
+        <button
+          onClick={() => onAfgelast(false)}
+          className="w-full px-4 py-2.5 bg-white border border-gray-300 text-gray-800 rounded-xl hover:bg-gray-50 font-semibold flex items-center justify-center gap-2"
+        >
+          <RotateCcw className="w-4 h-4" />Gaat toch door
+        </button>
+      </div>
+    );
+  }
 
   if (status === 'gepland') {
     return (
@@ -28,6 +57,7 @@ export default function WedstrijdStatusBalk({ wedstrijd, onStart, onNaarLive, on
         >
           <Play className="w-5 h-5" />Start wedstrijd
         </button>
+        {afgelastKnop}
       </div>
     );
   }
@@ -66,6 +96,7 @@ export default function WedstrijdStatusBalk({ wedstrijd, onStart, onNaarLive, on
         >
           <Flag className="w-4 h-4" />Wedstrijd afronden
         </button>
+        {afgelastKnop}
       </div>
     );
   }

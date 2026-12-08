@@ -47,7 +47,7 @@ import { useAgenda } from './hooks/useAgenda';
 import AgendaInstelling from './components/AgendaInstelling';
 import OpslagMelding from './components/OpslagMelding';
 import { isGespeeld } from './utils/uitslag';
-import { getWedstrijdFase } from './utils/fase';
+import { getWedstrijdFase, zetAfgelast } from './utils/fase';
 import WedstrijdLive from './screens/WedstrijdLive';
 
 function App() {
@@ -90,6 +90,8 @@ function App() {
   const huidigeWedstrijd = wedstrijden.find(w => w.id === huidigeWedstrijdId) ?? null;
   const [agendaUrl, setAgendaUrl] = useState<string | null>(null);
   const { agenda, status: agendaStatus, vernieuw: vernieuwAgenda } = useAgenda(agendaUrl);
+  // Afgelaste wedstrijden tellen niet mee in statistieken en in de verdeling van speeltijd en keepbeurten
+  const doorgegaan = wedstrijden.filter(w => !w.isAfgelast);
   const gepland = agenda ? getGeplandeWedstrijden(agenda, clubNaam, teamNaam) : [];
   // Club + team samen, voor wedstrijdschermen en deelteksten
   const wedstrijdTeamNaam = volledigeTeamNaam(clubNaam, teamNaam);
@@ -718,6 +720,7 @@ function App() {
           }}
           onKopieer={kopieerWedstrijd}
           onVerwijder={verwijderWedstrijd}
+          onZetAfgelast={(id, afgelast) => updateWedstrijd(id, w => zetAfgelast(w, afgelast))}
         />
       )}
 
@@ -727,7 +730,7 @@ function App() {
           wedstrijd={huidigeWedstrijd}
           vasteKeeper={vasteKeeper}
           standaardMinuten={getStandaardMinuten(normaliseerFormatie(huidigeWedstrijd.formatie), leeftijd)}
-          wedstrijden={wedstrijden}
+          wedstrijden={doorgegaan}
           spelers={spelers}
           clubNaam={clubNaam}
           teamNaam={wedstrijdTeamNaam}
@@ -781,7 +784,7 @@ function App() {
         <WedstrijdLive
           wedstrijd={huidigeWedstrijd}
           spelers={spelers}
-          wedstrijden={wedstrijden}
+          wedstrijden={doorgegaan}
           vasteKeeperId={vasteKeeper?.id}
           teamNaam={wedstrijdTeamNaam}
           onPasWedstrijdAan={wijzigWedstrijd}
@@ -841,7 +844,7 @@ function App() {
 
       {/* STATISTIEKEN SCHERM - gastspelers tellen niet mee in de spelerstatistieken; teamuitslagen blijven compleet */}
       {huidigScherm === 'statistieken' && (
-        <StatistiekenTabs wedstrijden={wedstrijden} spelers={spelers.filter(s => s.type !== 'gast')} />
+        <StatistiekenTabs wedstrijden={doorgegaan} spelers={spelers.filter(s => s.type !== 'gast')} />
       )}
 
       {/* INSTELLINGEN SCHERM */}

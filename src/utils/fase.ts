@@ -19,6 +19,7 @@ export function getActiefKwart(wedstrijd: Wedstrijd): number {
  */
 export function getWedstrijdFase(wedstrijd: Wedstrijd): WedstrijdFase {
   if (isAfgesloten(wedstrijd)) return 'afgelopen';
+  if (wedstrijd.isAfgelast) return 'voorbereiding';
   const kwarten = wedstrijd.kwarten || [];
   if (!kwarten.some(k => k.klok)) return 'voorbereiding';
   const actief = kwarten[getActiefKwart(wedstrijd)];
@@ -43,13 +44,20 @@ export function heropenWedstrijd(wedstrijd: Wedstrijd): Wedstrijd {
  * gepland → nog niet begonnen, vandaag of later;
  * live / rust → de klok loopt of staat tussen twee kwarten;
  * afgerond → afgesloten, de stand is de eindstand (wijzigen kan nog);
- * niet-afgerond → de dag is voorbij maar de wedstrijd is nooit afgesloten.
+ * niet-afgerond → de dag is voorbij maar de wedstrijd is nooit afgesloten;
+ * afgelast → gaat niet door, telt nergens in mee.
  */
-export type WedstrijdStatus = 'gepland' | 'live' | 'rust' | 'afgerond' | 'niet-afgerond';
+export type WedstrijdStatus = 'gepland' | 'live' | 'rust' | 'afgerond' | 'niet-afgerond' | 'afgelast';
 
 export function getWedstrijdStatus(wedstrijd: Wedstrijd, nu = new Date()): WedstrijdStatus {
+  if (wedstrijd.isAfgelast) return 'afgelast';
   const fase = getWedstrijdFase(wedstrijd);
   if (fase === 'afgelopen') return 'afgerond';
   if (fase === 'live' || fase === 'rust') return fase;
   return isGespeeld(wedstrijd, nu) ? 'niet-afgerond' : 'gepland';
+}
+
+/** Zet false in plaats van het veld weg te halen, net als bij heropenen. */
+export function zetAfgelast(wedstrijd: Wedstrijd, afgelast: boolean): Wedstrijd {
+  return { ...wedstrijd, isAfgelast: afgelast };
 }

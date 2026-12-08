@@ -9,7 +9,7 @@ import KwartObservaties from '../components/KwartObservaties';
 import KwartVeld from '../components/KwartVeld';
 import { getKwartFormatie } from '../utils/formaties';
 import { isAfgelopen } from '../utils/klok';
-import { getActiefKwart, getWedstrijdFase, heropenWedstrijd, rondWedstrijdAf } from '../utils/fase';
+import { getActiefKwart, getWedstrijdFase, heropenWedstrijd, rondWedstrijdAf, zetAfgelast } from '../utils/fase';
 import { startKlok } from '../utils/klok';
 import { isGespeeld } from '../utils/uitslag';
 import WedstrijdDelen from '../components/WedstrijdDelen';
@@ -509,7 +509,8 @@ export default function WedstrijdOpstelling({
         />
 
         {/* STATUS: gepland, live/rust, gespeeld maar niet afgerond, of afgerond */}
-        <WedstrijdStatusBalk wedstrijd={wedstrijd} onStart={startWedstrijd} onNaarLive={onNaarLive} onRondAf={rondAf} />
+        <WedstrijdStatusBalk wedstrijd={wedstrijd} onStart={startWedstrijd} onNaarLive={onNaarLive} onRondAf={rondAf}
+          onAfgelast={(afgelast) => onPasWedstrijdAan(w => zetAfgelast(w, afgelast))} />
 
         {vasteKeeper && kwartenVoorVasteKeeper.length > 0 && (
           <button
@@ -772,7 +773,7 @@ export default function WedstrijdOpstelling({
           })()}
         </div>
 
-        {fase !== 'afgelopen' ? (
+        {wedstrijd.isAfgelast ? null : fase !== 'afgelopen' ? (
           <button
             onClick={rondAf}
             className="w-full px-4 py-3 flex items-center justify-center gap-2 bg-white border border-red-300 text-red-700 font-semibold rounded-xl hover:bg-red-50 transition-colors"
