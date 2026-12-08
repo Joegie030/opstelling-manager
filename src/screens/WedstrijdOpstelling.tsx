@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, X, Trash2, ChevronDown, ChevronUp, ClipboardList, Flag, Play, RotateCcw } from 'lucide-react';
+import { ArrowLeft, X, Trash2, ChevronDown, ChevronUp, ClipboardList, Flag, RotateCcw } from 'lucide-react';
 import { Speler, Wedstrijd, Doelpunt, FormatieId, ALLE_THEMAS, formaties } from '../types';
 import Doelpunten from '../components/Doelpunten';
 import { WedstrijdProvider } from '../components/WedstrijdContext';
@@ -13,6 +13,7 @@ import { getActiefKwart, getWedstrijdFase, heropenWedstrijd, rondWedstrijdAf } f
 import { startKlok } from '../utils/klok';
 import { isGespeeld } from '../utils/uitslag';
 import WedstrijdDelen from '../components/WedstrijdDelen';
+import WedstrijdStatusBalk from '../components/WedstrijdStatusBalk';
 import { getKeepers, speelKwart } from '../utils/wissels';
 import { formatMin, getWisselMinuut } from '../utils/speeltijd';
 import { kanVasteKeeperInDoel, plaatsSpeler } from '../utils/keeper';
@@ -507,23 +508,8 @@ export default function WedstrijdOpstelling({
           verwijderAfwezigeUitOpstelling={verwijderAfwezigeUitOpstelling}
         />
 
-        {/* FASE: van voorbereiden naar langs de lijn, en afronden */}
-        {fase === 'voorbereiding' && !isGespeeld(wedstrijd) && (
-          <button
-            onClick={startWedstrijd}
-            className="w-full px-4 py-4 bg-green-600 text-white rounded-xl hover:bg-green-700 font-bold text-base flex items-center justify-center gap-2 shadow-sm"
-          >
-            <Play className="w-5 h-5" />Start wedstrijd
-          </button>
-        )}
-        {(fase === 'live' || fase === 'rust') && (
-          <button
-            onClick={onNaarLive}
-            className="w-full px-4 py-4 bg-green-600 text-white rounded-xl hover:bg-green-700 font-bold text-base flex items-center justify-center gap-2 shadow-sm"
-          >
-            <span aria-hidden>●</span>Wedstrijd is bezig – naar live
-          </button>
-        )}
+        {/* STATUS: gepland, live/rust, gespeeld maar niet afgerond, of afgerond */}
+        <WedstrijdStatusBalk wedstrijd={wedstrijd} onStart={startWedstrijd} onNaarLive={onNaarLive} onRondAf={rondAf} />
 
         {vasteKeeper && kwartenVoorVasteKeeper.length > 0 && (
           <button

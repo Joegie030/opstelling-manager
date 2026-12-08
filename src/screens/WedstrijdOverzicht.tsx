@@ -4,7 +4,7 @@ import { Wedstrijd } from '../types';
 import { formatDag, getTypeNaam } from '../utils/formatters';
 import { getVeldType, normaliseerFormatie } from '../utils/formaties';
 import { getUitslag, isGespeeld } from '../utils/uitslag';
-import { getActiefKwart, getWedstrijdFase } from '../utils/fase';
+import { getActiefKwart, getWedstrijdFase, getWedstrijdStatus } from '../utils/fase';
 import { GeplandeWedstrijd, isGewijzigdInAgenda, koppelAgenda } from '../utils/agenda';
 import { AgendaStatus } from '../hooks/useAgenda';
 import AgendaOverzicht from '../components/AgendaOverzicht';
@@ -143,6 +143,9 @@ export default function WedstrijdOverzicht({
             {wedstrijd.type && <span className="whitespace-nowrap">{getTypeNaam(wedstrijd.type)}</span>}
             {isConcept && (
               <span className="font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Concept</span>
+            )}
+            {!isConcept && getWedstrijdStatus(wedstrijd) === 'niet-afgerond' && (
+              <span className="font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">Niet afgerond</span>
             )}
           </div>
 

@@ -1,5 +1,5 @@
 import { Wedstrijd } from '../types';
-import { isAfgesloten } from './uitslag';
+import { isAfgesloten, isGespeeld } from './uitslag';
 import { beeindigKwart } from './klok';
 
 export type WedstrijdFase = 'voorbereiding' | 'live' | 'rust' | 'afgelopen';
@@ -36,4 +36,20 @@ export function rondWedstrijdAf(wedstrijd: Wedstrijd, nu: number): Wedstrijd {
 /** Zet false in plaats van het veld weg te halen: Firestore slaat op met merge, dan blijft een weggehaald veld staan. */
 export function heropenWedstrijd(wedstrijd: Wedstrijd): Wedstrijd {
   return { ...wedstrijd, afgerond: false };
+}
+
+/**
+ * De status zoals de coach die ziet:
+ * gepland → nog niet begonnen, vandaag of later;
+ * live / rust → de klok loopt of staat tussen twee kwarten;
+ * afgerond → afgesloten, de stand is de eindstand (wijzigen kan nog);
+ * niet-afgerond → de dag is voorbij maar de wedstrijd is nooit afgesloten.
+ */
+export type WedstrijdStatus = 'gepland' | 'live' | 'rust' | 'afgerond' | 'niet-afgerond';
+
+export function getWedstrijdStatus(wedstrijd: Wedstrijd, nu = new Date()): WedstrijdStatus {
+  const fase = getWedstrijdFase(wedstrijd);
+  if (fase === 'afgelopen') return 'afgerond';
+  if (fase === 'live' || fase === 'rust') return fase;
+  return isGespeeld(wedstrijd, nu) ? 'niet-afgerond' : 'gepland';
 }
