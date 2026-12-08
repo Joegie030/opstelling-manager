@@ -1,4 +1,5 @@
-import { Ban, CheckCircle2, Flag, Play, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { Ban, CheckCircle2, Flag, MoreVertical, Play, RotateCcw } from 'lucide-react';
 import { Wedstrijd } from '../types';
 import { getActiefKwart, getWedstrijdStatus } from '../utils/fase';
 import { getUitslag } from '../utils/uitslag';
@@ -17,17 +18,10 @@ export default function WedstrijdStatusBalk({ wedstrijd, onStart, onNaarLive, on
   const uitslag = getUitslag(wedstrijd);
   const kwartNummer = wedstrijd.kwarten[getActiefKwart(wedstrijd)]?.nummer ?? 1;
 
-  const afgelastKnop = (
-    <button
-      onClick={() => {
-        if (window.confirm('Wedstrijd afgelast? Hij telt dan niet mee in de statistieken. Je kunt dit later terugdraaien.')) onAfgelast(true);
-      }}
-      aria-label="Wedstrijd afgelast"
-      className="flex-shrink-0 px-3 py-2 rounded-xl border border-gray-300 bg-white text-gray-600 text-sm font-semibold hover:bg-gray-50 flex items-center gap-1.5"
-    >
-      <Ban className="w-4 h-4" />Afgelast
-    </button>
-  );
+  // Afgelasten komt zelden voor: verstopt achter een ⋮-menu naast de hoofdknop
+  const afgelastKnop = <MeerMenu onAfgelast={() => {
+    if (window.confirm('Wedstrijd afgelast? Hij telt dan niet mee in de statistieken. Je kunt dit later terugdraaien.')) onAfgelast(true);
+  }} />;
 
   if (status === 'gepland') {
     return (
@@ -91,6 +85,37 @@ export default function WedstrijdStatusBalk({ wedstrijd, onStart, onNaarLive, on
       <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" aria-hidden />
       <span className="font-semibold text-gray-800">Afgerond{uitslag && ` · ${uitslag.tekst}`}</span>
       <span className="ml-auto text-gray-500 text-xs text-right">wijzigen kan nog</span>
+    </div>
+  );
+}
+
+function MeerMenu({ onAfgelast }: { onAfgelast: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative flex-shrink-0">
+      <button
+        onClick={() => setOpen(!open)}
+        aria-label="Meer acties"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="h-full px-2 rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+      >
+        <MoreVertical className="w-5 h-5" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div role="menu" className="absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1">
+            <button
+              role="menuitem"
+              onClick={() => { setOpen(false); onAfgelast(); }}
+              className="w-full px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+            >
+              <Ban className="w-4 h-4" />Wedstrijd afgelast
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
