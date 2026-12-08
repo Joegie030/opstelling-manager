@@ -1,4 +1,4 @@
-import { Ban, Calendar, CheckCircle2, Flag, Pencil, Play, RotateCcw } from 'lucide-react';
+import { Ban, CheckCircle2, Flag, Play, RotateCcw } from 'lucide-react';
 import { Wedstrijd } from '../types';
 import { getActiefKwart, getWedstrijdStatus } from '../utils/fase';
 import { getUitslag } from '../utils/uitslag';
@@ -11,7 +11,7 @@ interface Props {
   onAfgelast: (afgelast: boolean) => void;
 }
 
-/** Bovenaan de wedstrijd: in één oogopslag of hij gepland, bezig of gespeeld is, en wat je nu kunt doen. */
+/** Bovenaan de wedstrijd, op één regel: de status en wat je nu kunt doen. */
 export default function WedstrijdStatusBalk({ wedstrijd, onStart, onNaarLive, onRondAf, onAfgelast }: Props) {
   const status = getWedstrijdStatus(wedstrijd);
   const uitslag = getUitslag(wedstrijd);
@@ -22,38 +22,19 @@ export default function WedstrijdStatusBalk({ wedstrijd, onStart, onNaarLive, on
       onClick={() => {
         if (window.confirm('Wedstrijd afgelast? Hij telt dan niet mee in de statistieken. Je kunt dit later terugdraaien.')) onAfgelast(true);
       }}
-      className="w-full px-4 py-2 text-sm text-gray-600 font-semibold rounded-xl hover:bg-white/70 flex items-center justify-center gap-2"
+      aria-label="Wedstrijd afgelast"
+      className="flex-shrink-0 px-3 py-2 rounded-xl border border-gray-300 bg-white text-gray-600 text-sm font-semibold hover:bg-gray-50 flex items-center gap-1.5"
     >
-      <Ban className="w-4 h-4" />Wedstrijd afgelast
+      <Ban className="w-4 h-4" />Afgelast
     </button>
   );
 
-  if (status === 'afgelast') {
-    return (
-      <div role="status" className="rounded-xl border border-gray-300 bg-gray-100 p-3 space-y-2">
-        <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
-          <Ban className="w-4 h-4 text-red-600" aria-hidden />Afgelast
-        </p>
-        <p className="text-sm text-gray-600">Deze wedstrijd gaat niet door en telt niet mee in de statistieken.</p>
-        <button
-          onClick={() => onAfgelast(false)}
-          className="w-full px-4 py-2.5 bg-white border border-gray-300 text-gray-800 rounded-xl hover:bg-gray-50 font-semibold flex items-center justify-center gap-2"
-        >
-          <RotateCcw className="w-4 h-4" />Gaat toch door
-        </button>
-      </div>
-    );
-  }
-
   if (status === 'gepland') {
     return (
-      <div role="status" className="rounded-xl border border-blue-200 bg-blue-50 p-3 space-y-2">
-        <p className="flex items-center gap-2 text-sm font-bold text-blue-800">
-          <Calendar className="w-4 h-4" aria-hidden />Gepland · nog niet gespeeld
-        </p>
+      <div className="flex gap-2">
         <button
           onClick={onStart}
-          className="w-full px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 font-bold text-base flex items-center justify-center gap-2 shadow-sm"
+          className="flex-1 px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 font-bold text-base flex items-center justify-center gap-2 shadow-sm"
         >
           <Play className="w-5 h-5" />Start wedstrijd
         </button>
@@ -64,53 +45,52 @@ export default function WedstrijdStatusBalk({ wedstrijd, onStart, onNaarLive, on
 
   if (status === 'live' || status === 'rust') {
     return (
-      <div role="status" className="rounded-xl border border-green-300 bg-green-50 p-3 space-y-2">
-        <p className="flex items-center gap-2 text-sm font-bold text-green-800">
-          <span aria-hidden>●</span>
-          {status === 'live' ? `Live · kwart ${kwartNummer}` : `Rust · na kwart ${kwartNummer - 1}`}
-          {uitslag && <span className="ml-auto">Stand {uitslag.tekst}</span>}
-        </p>
-        <button
-          onClick={onNaarLive}
-          className="w-full px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 font-bold text-base flex items-center justify-center gap-2 shadow-sm"
-        >
-          Naar live
-        </button>
-      </div>
+      <button
+        onClick={onNaarLive}
+        className="w-full px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 font-bold text-base flex items-center justify-center gap-2 shadow-sm"
+      >
+        <span aria-hidden>●</span>
+        {status === 'live' ? `Live · kwart ${kwartNummer}` : `Rust · na kwart ${kwartNummer - 1}`}
+        {uitslag && ` · ${uitslag.tekst}`} – naar live
+      </button>
     );
   }
 
   if (status === 'niet-afgerond') {
     return (
-      <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">
-        <p className="flex items-center gap-2 text-sm font-bold text-amber-900">
-          <Flag className="w-4 h-4" aria-hidden />Gespeeld · nog niet afgerond
-        </p>
-        <p className="text-sm text-amber-900">
-          Vul de opstelling en doelpunten aan zoals het echt ging en rond dan af.
-          {uitslag ? ` De stand is nu ${uitslag.tekst}.` : ' Er zijn nog geen doelpunten ingevuld.'}
-        </p>
+      <div className="flex gap-2">
         <button
           onClick={onRondAf}
-          className="w-full px-4 py-2.5 bg-white border border-amber-400 text-amber-900 rounded-xl hover:bg-amber-100 font-semibold flex items-center justify-center gap-2"
+          className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 text-sm font-semibold flex items-center justify-center gap-1.5"
         >
-          <Flag className="w-4 h-4" />Wedstrijd afronden
+          <Flag className="w-4 h-4 flex-shrink-0" />
+          <span className="truncate">Niet afgerond{uitslag ? ` · ${uitslag.tekst}` : ''} – rond af</span>
         </button>
         {afgelastKnop}
       </div>
     );
   }
 
+  if (status === 'afgelast') {
+    return (
+      <div role="status" className="flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-300 bg-gray-100 text-sm">
+        <Ban className="w-4 h-4 text-red-600 flex-shrink-0" aria-hidden />
+        <span className="flex-1 min-w-0 font-semibold text-gray-800">Afgelast <span className="font-normal text-gray-600">· telt niet mee</span></span>
+        <button
+          onClick={() => onAfgelast(false)}
+          className="flex-shrink-0 px-2 py-1 rounded-lg text-blue-700 font-semibold hover:bg-white flex items-center gap-1"
+        >
+          <RotateCcw className="w-4 h-4" />Gaat toch door
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div role="status" className="rounded-xl border border-gray-300 bg-gray-50 p-3 space-y-1">
-      <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
-        <CheckCircle2 className="w-4 h-4 text-green-600" aria-hidden />Afgerond
-        {uitslag && <span className="ml-auto">Eindstand {uitslag.tekst}</span>}
-      </p>
-      <p className="flex items-start gap-2 text-sm text-gray-600">
-        <Pencil className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden />
-        Je kunt nog wijzigen; eindstand en statistieken passen zich mee aan.
-      </p>
+    <div role="status" className="flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm">
+      <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0" aria-hidden />
+      <span className="font-semibold text-gray-800">Afgerond{uitslag && ` · ${uitslag.tekst}`}</span>
+      <span className="ml-auto text-gray-500 text-xs text-right">wijzigen kan nog</span>
     </div>
   );
 }
