@@ -126,7 +126,7 @@ export default function WedstrijdOverzicht({
     );
 
     return (
-      <div className={`relative bg-white border border-gray-200 border-l-4 ${streepKleur} rounded-xl shadow-sm`}>
+      <div className={`relative min-w-0 bg-white border border-gray-200 border-l-4 ${streepKleur} rounded-xl shadow-sm`}>
         {/* De hele kaart opent de wedstrijd */}
         <button
           onClick={() => onBekijk(wedstrijd)}
@@ -237,7 +237,7 @@ export default function WedstrijdOverzicht({
           <h3 className={`text-sm font-bold uppercase tracking-wide ${live ? 'text-green-700' : 'text-gray-500'}`}>{titel}</h3>
           <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${badge}`}>{lijst.length}</span>
         </div>
-        <div className="grid gap-2 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {lijst.map(w => <WedstrijdCard key={w.id} wedstrijd={w} isConcept={concept} isLive={live} />)}
         </div>
       </div>

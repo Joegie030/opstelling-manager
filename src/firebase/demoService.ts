@@ -293,13 +293,13 @@ export const maakDemoData = (vandaag: Date): DemoData => {
 
   // Twee gespeelde wedstrijden, zodat de statistieken meteen iets laten zien
   const eerste = zetDoelpunten(
-    { ...vulOpstellingen(nieuweWedstrijd(1, -14, 'VV Voorbeeld JO10-2', 'thuis'), spelers, []), afgerond: true },
+    { ...vulOpstellingen(nieuweWedstrijd(1, -14, 'VV Voorbeeld', 'thuis'), spelers, []), afgerond: true },
     [[1, 0], [0, 1], [2, 0], [1, 1]]
   );
   const tweede = zetDoelpunten(
     {
       ...vulOpstellingen(
-        { ...nieuweWedstrijd(2, -7, 'SV Testdorp JO10-1', 'uit'), afwezigeSpelers: [spelers[8].id] },
+        { ...nieuweWedstrijd(2, -7, 'SV Testdorp', 'uit'), afwezigeSpelers: [spelers[8].id] },
         spelers,
         [eerste]
       ),
@@ -308,7 +308,7 @@ export const maakDemoData = (vandaag: Date): DemoData => {
     [[0, 1], [1, 0], [0, 0], [1, 2]]
   );
   // En een komende wedstrijd om zelf een opstelling voor te maken
-  const komend = nieuweWedstrijd(3, 4, 'FC Oefenstad JO10-3', 'thuis');
+  const komend = nieuweWedstrijd(3, 4, 'FC Oefenstad', 'thuis');
 
   const team: Team = {
     teamId: DEMO_TEAM_ID,
