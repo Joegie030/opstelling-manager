@@ -28,6 +28,7 @@ interface NavigationProps {
   selectedTeamId?: string | null;
   teams?: TeamInfo[];
   onSelectTeam?: (teamId: string) => void;
+  isDemo?: boolean;
 }
 
 export const DEFAULT_MENU_ITEMS: MenuItem[] = [
@@ -70,7 +71,8 @@ export function Navigation({
   currentCoach,
   selectedTeamId,
   teams = [],
-  onSelectTeam
+  onSelectTeam,
+  isDemo = false
 }: NavigationProps) {
   const [open, setOpen] = useState<'team' | 'account' | null>(null);
   const actief = menuVoor(activeScreen);
@@ -171,7 +173,7 @@ export function Navigation({
                       className="w-full px-4 py-3 flex items-center gap-3 text-sm font-semibold text-red-600 hover:bg-red-50"
                     >
                       <LogOut className="w-4 h-4" />
-                      Uitloggen
+                      {isDemo ? 'Demo afsluiten' : 'Uitloggen'}
                     </button>
                   )}
                 </div>
@@ -183,6 +185,21 @@ export function Navigation({
 
       {/* Klik ernaast om een open menu te sluiten */}
       {open && <div className="fixed inset-0 z-30" onClick={() => setOpen(null)} aria-hidden="true" />}
+
+      {isDemo && (
+        <div role="status" className="bg-amber-100 border-b border-amber-200 text-amber-900 text-sm">
+          <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex items-center gap-3">
+            <p className="flex-1">
+              <span className="font-semibold">Demo</span> · Probeer gerust alles uit. Bij afsluiten wordt alles gewist.
+            </p>
+            {onLogout && (
+              <button onClick={onLogout} className="shrink-0 font-semibold underline hover:no-underline">
+                Demo afsluiten
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <main className="flex-1">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-4 pb-24 md:pb-8">{children}</div>

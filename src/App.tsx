@@ -34,7 +34,8 @@ import {
   revokeInvite,
   getTeamCoaches,
   removeCoachFromTeam,
-  getPendingInvitesByTeam
+  getPendingInvitesByTeam,
+  isDemoActief
 } from './firebase/firebaseService';
 import { formatDag, getFormatieNaam, volledigeTeamNaam } from './utils/formatters';
 import { bepaalStandaardTeam, laadTeamInfo, TeamInfo } from './utils/teamData';
@@ -570,9 +571,13 @@ function App() {
 
   // Logout handler
   const handleLogout = async () => {
+    const demo = isDemoActief();
+    if (demo && !confirm('Demo afsluiten? Alle wedstrijden, spelers en statistieken van de demo worden gewist.')) {
+      return;
+    }
     try {
       // Na uitloggen kan er niets meer worden opgeslagen
-      if (heeftOnopgeslagen()) {
+      if (!demo && heeftOnopgeslagen()) {
         await Promise.race([slaNuOp(), new Promise(klaar => setTimeout(klaar, 5000))]);
         if (heeftOnopgeslagen() && !confirm('Niet alle wijzigingen zijn opgeslagen. Toch uitloggen? Je raakt die wijzigingen dan kwijt.')) {
           return;
@@ -663,6 +668,7 @@ function App() {
       teamNaam={teamNaam}
       currentCoach={currentCoach}
       onLogout={handleLogout}
+      isDemo={currentCoach.uid.startsWith('demo_')}
       onScreenChange={(screenId) => {
         setHuidigScherm(screenId);
         if (screenId === 'team') {

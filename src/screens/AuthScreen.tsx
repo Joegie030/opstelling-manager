@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Mail, Lock, User, AlertCircle, CheckCircle, Loader, Eye, EyeOff } from 'lucide-react';
-import { registerCoach, loginCoach, resetWachtwoord } from '../firebase/firebaseService';
+import { Mail, Lock, User, AlertCircle, CheckCircle, Loader, Eye, EyeOff, PlayCircle } from 'lucide-react';
+import { registerCoach, loginCoach, resetWachtwoord, startDemo } from '../firebase/firebaseService';
 import { Logo } from '../components/Navigation';
 import { APP_NAAM, APP_ONDERTITEL } from '../config/app';
 
@@ -285,6 +285,22 @@ export default function AuthScreen() {
             </button>
           )}
         </div>
+
+        {mode === 'login' && (
+          <div className="mt-5 pt-5 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={startDemo}
+              className="w-full py-2.5 rounded-lg border-2 border-blue-600 text-blue-700 font-semibold flex items-center justify-center gap-2 hover:bg-blue-50"
+            >
+              <PlayCircle className="w-5 h-5" />
+              Probeer de demo
+            </button>
+            <p className="text-xs text-gray-500 mt-2 text-center">
+              Zonder account, met een voorbeeldteam. Bij afsluiten wordt alles gewist.
+            </p>
+          </div>
+        )}
 
         {mode === 'register' && (
           <div className="mt-4 p-3 bg-blue-50 rounded-lg">
